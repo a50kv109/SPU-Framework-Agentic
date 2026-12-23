@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spu-custom-primitive"
+version = "0.2.0"
+description = "Documented minimal example of creating and registering a custom primitive on SPU Core 0.2.0"
+requires-python = ">=3.10"
+dependencies = ["acp-core>=2.0.0,<3.0.0", "spu-core>=0.2.0,<0.3.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

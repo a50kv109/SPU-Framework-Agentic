@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/output.json",
+  "title": "ACP-SPU ComputationReport Payload",
+  "type": "object",
+  "required": [
+    "project_id",
+    "unit",
+    "input_valid",
+    "network_valid",
+    "cpm_executed",
+    "project_duration",
+    "critical_activities",
+    "critical_paths",
+    "activities"
+  ],
+  "properties": {
+    "project_id": { "type": "string" },
+    "unit": { "type": "string" },
+    "input_valid": { "type": "boolean" },
+    "network_valid": { "type": "boolean" },
+    "cpm_executed": { "type": "boolean" },
+    "connected_components": { "type": "integer", "minimum": 1 },
+    "project_duration": { "type": ["number", "null"] },
+    "topology_order": { "type": "array", "items": { "type": "string" } },
+    "source_nodes": { "type": "array", "items": { "type": "string" } },
+    "terminal_nodes": { "type": "array", "items": { "type": "string" } },
+    "critical_activities": { "type": "array", "items": { "type": "string" } },
+    "critical_paths": {
+      "type": "array",
+      "items": { "type": "array", "items": { "type": "string" } }
+    },
+    "critical_paths_truncated": { "type": "boolean" },
+    "cycle_path": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "self_dependencies": { "type": "array", "items": { "type": "string" } },
+    "missing_predecessors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "activity_id": { "type": "string" },
+          "missing_predecessor": { "type": "string" }
+        }
+      }
+    },
+    "activities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "duration", "es", "ef", "ls", "lf", "tf", "ff", "critical"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "duration": { "type": "number" },
+          "predecessors": { "type": "array", "items": { "type": "string" } },
+          "successors": { "type": "array", "items": { "type": "string" } },
+          "es": { "type": "number" },
+          "ef": { "type": "number" },
+          "ls": { "type": "number" },
+          "lf": { "type": "number" },
+          "tf": { "type": "number" },
+          "ff": { "type": "number" },
+          "critical": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

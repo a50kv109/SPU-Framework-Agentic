@@ -1,0 +1,232 @@
+{
+  "block_id": "spu.cpm_schedule",
+  "block_version": "0.1.0",
+  "contract_version": "2.0.0",
+  "vectors": [
+    {
+      "id": "gv_spu_001_rotor_manufacturing",
+      "description": "SPU-001 benchmark: Rotor manufacturing network; critical path A->B->D->E (11 days), C float = 1 day",
+      "input": {
+        "project_id": "SPU-001",
+        "unit": "day",
+        "activities": [
+          { "id": "A", "name": "Preparation", "duration": 3, "predecessors": [] },
+          { "id": "B", "name": "Shaft machining", "duration": 5, "predecessors": ["A"] },
+          { "id": "C", "name": "Blade manufacturing", "duration": 4, "predecessors": ["A"] },
+          { "id": "D", "name": "Assembly", "duration": 2, "predecessors": ["B", "C"] },
+          { "id": "E", "name": "Inspection", "duration": 1, "predecessors": ["D"] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "VALID",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "VALID",
+      "expected_domain_evaluation": "VALID",
+      "expected_project_duration": 11.0,
+      "expected_critical_paths": [["A", "B", "D", "E"]],
+      "expected_activities": {
+        "A": { "es": 0.0, "ef": 3.0, "ls": 0.0, "lf": 3.0, "tf": 0.0, "critical": true },
+        "B": { "es": 3.0, "ef": 8.0, "ls": 3.0, "lf": 8.0, "tf": 0.0, "critical": true },
+        "C": { "es": 3.0, "ef": 7.0, "ls": 4.0, "lf": 8.0, "tf": 1.0, "critical": false },
+        "D": { "es": 8.0, "ef": 10.0, "ls": 8.0, "lf": 10.0, "tf": 0.0, "critical": true },
+        "E": { "es": 10.0, "ef": 11.0, "ls": 10.0, "lf": 11.0, "tf": 0.0, "critical": true }
+      }
+    },
+    {
+      "id": "gv_single_activity",
+      "description": "Single activity network",
+      "input": {
+        "project_id": "SPU-SINGLE",
+        "unit": "hour",
+        "activities": [
+          { "id": "T1", "name": "Solo Calibration", "duration": 6, "predecessors": [] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "VALID",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "VALID",
+      "expected_domain_evaluation": "VALID",
+      "expected_project_duration": 6.0,
+      "expected_critical_paths": [["T1"]],
+      "expected_activities": {
+        "T1": { "es": 0.0, "ef": 6.0, "ls": 0.0, "lf": 6.0, "tf": 0.0, "critical": true }
+      }
+    },
+    {
+      "id": "gv_zero_duration_milestone",
+      "description": "Valid network containing zero-duration milestone",
+      "input": {
+        "project_id": "SPU-MILESTONE",
+        "unit": "day",
+        "activities": [
+          { "id": "A", "name": "Design", "duration": 4, "predecessors": [] },
+          { "id": "M", "name": "Gate Review", "duration": 0, "predecessors": ["A"] },
+          { "id": "B", "name": "Release", "duration": 2, "predecessors": ["M"] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "VALID",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "VALID",
+      "expected_domain_evaluation": "VALID",
+      "expected_project_duration": 6.0,
+      "expected_critical_paths": [["A", "M", "B"]],
+      "expected_activities": {
+        "A": { "es": 0.0, "ef": 4.0, "ls": 0.0, "lf": 4.0, "tf": 0.0, "critical": true },
+        "M": { "es": 4.0, "ef": 4.0, "ls": 4.0, "lf": 4.0, "tf": 0.0, "critical": true },
+        "B": { "es": 4.0, "ef": 6.0, "ls": 4.0, "lf": 6.0, "tf": 0.0, "critical": true }
+      }
+    },
+    {
+      "id": "gv_multiple_critical_paths",
+      "description": "Symmetric diamond network yielding two equal critical paths",
+      "input": {
+        "project_id": "SPU-MULTI-CP",
+        "unit": "day",
+        "activities": [
+          { "id": "START", "name": "Kickoff", "duration": 2, "predecessors": [] },
+          { "id": "P1", "name": "Branch Alpha", "duration": 5, "predecessors": ["START"] },
+          { "id": "P2", "name": "Branch Beta", "duration": 5, "predecessors": ["START"] },
+          { "id": "END", "name": "Integration", "duration": 3, "predecessors": ["P1", "P2"] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "VALID",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "VALID",
+      "expected_domain_evaluation": "VALID",
+      "expected_project_duration": 10.0,
+      "expected_critical_paths": [
+        ["START", "P1", "END"],
+        ["START", "P2", "END"]
+      ],
+      "expected_activities": {
+        "START": { "es": 0.0, "ef": 2.0, "ls": 0.0, "lf": 2.0, "tf": 0.0, "critical": true },
+        "P1": { "es": 2.0, "ef": 7.0, "ls": 2.0, "lf": 7.0, "tf": 0.0, "critical": true },
+        "P2": { "es": 2.0, "ef": 7.0, "ls": 2.0, "lf": 7.0, "tf": 0.0, "critical": true },
+        "END": { "es": 7.0, "ef": 10.0, "ls": 7.0, "lf": 10.0, "tf": 0.0, "critical": true }
+      }
+    },
+    {
+      "id": "gv_disconnected_degraded",
+      "description": "Disconnected DAG evaluates as DEGRADED when allow_disconnected=true",
+      "input": {
+        "project_id": "SPU-DISCONNECTED",
+        "unit": "day",
+        "activities": [
+          { "id": "A", "name": "Track 1 Step 1", "duration": 4, "predecessors": [] },
+          { "id": "B", "name": "Track 1 Step 2", "duration": 3, "predecessors": ["A"] },
+          { "id": "X", "name": "Track 2 Step 1", "duration": 5, "predecessors": [] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "DEGRADED",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "VALID",
+      "expected_domain_evaluation": "DEGRADED",
+      "expected_project_duration": 7.0,
+      "expected_critical_paths": [["A", "B"]],
+      "expected_activities": {
+        "A": { "es": 0.0, "ef": 4.0, "ls": 0.0, "lf": 4.0, "tf": 0.0, "critical": true },
+        "B": { "es": 4.0, "ef": 7.0, "ls": 4.0, "lf": 7.0, "tf": 0.0, "critical": true },
+        "X": { "es": 0.0, "ef": 5.0, "ls": 2.0, "lf": 7.0, "tf": 2.0, "critical": false }
+      }
+    },
+    {
+      "id": "gv_missing_predecessor_violation",
+      "description": "Reference to non-existent predecessor blocks CPM and returns VIOLATION",
+      "input": {
+        "project_id": "SPU-MISSING-PRED",
+        "unit": "day",
+        "activities": [
+          { "id": "A", "name": "Preparation", "duration": 3, "predecessors": [] },
+          { "id": "B", "name": "Machining", "duration": 5, "predecessors": ["Z"] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "VIOLATION",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "VALID",
+      "expected_domain_evaluation": "VIOLATION",
+      "expected_project_duration": null,
+      "expected_critical_paths": []
+    },
+    {
+      "id": "gv_cyclic_dependency_violation",
+      "description": "Cyclic dependency A -> B -> C -> A blocks CPM and returns VIOLATION",
+      "input": {
+        "project_id": "SPU-CYCLE",
+        "unit": "day",
+        "activities": [
+          { "id": "A", "name": "Stage A", "duration": 2, "predecessors": ["C"] },
+          { "id": "B", "name": "Stage B", "duration": 3, "predecessors": ["A"] },
+          { "id": "C", "name": "Stage C", "duration": 4, "predecessors": ["B"] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "VIOLATION",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "VALID",
+      "expected_domain_evaluation": "VIOLATION",
+      "expected_project_duration": null,
+      "expected_critical_paths": []
+    },
+    {
+      "id": "gv_duplicate_activity_id_invalid_input",
+      "description": "Duplicate activity IDs rejected as INVALID_INPUT",
+      "input": {
+        "project_id": "SPU-DUP",
+        "unit": "day",
+        "activities": [
+          { "id": "A", "name": "First A", "duration": 3, "predecessors": [] },
+          { "id": "A", "name": "Second A", "duration": 4, "predecessors": [] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "INVALID_INPUT",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "INVALID",
+      "expected_domain_evaluation": "NOT_EVALUATED",
+      "expected_project_duration": null,
+      "expected_critical_paths": []
+    },
+    {
+      "id": "gv_negative_duration_invalid_input",
+      "description": "Negative activity duration rejected as INVALID_INPUT",
+      "input": {
+        "project_id": "SPU-NEG",
+        "unit": "day",
+        "activities": [
+          { "id": "A", "name": "Invalid Step", "duration": -2, "predecessors": [] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "INVALID_INPUT",
+      "expected_execution_outcome": "COMPLETED",
+      "expected_input_validity": "INVALID",
+      "expected_domain_evaluation": "NOT_EVALUATED",
+      "expected_project_duration": null,
+      "expected_critical_paths": []
+    },
+    {
+      "id": "gv_overflow_error",
+      "description": "Overflowing binary64 duration sum returns ERROR (NUMERIC_OVERFLOW)",
+      "input": {
+        "project_id": "SPU-OVERFLOW",
+        "unit": "day",
+        "activities": [
+          { "id": "A", "name": "Huge Step 1", "duration": 1e308, "predecessors": [] },
+          { "id": "B", "name": "Huge Step 2", "duration": 1e308, "predecessors": ["A"] }
+        ]
+      },
+      "config": { "allow_disconnected": true, "float_tol": 1e-9, "max_critical_paths": 64 },
+      "expected_status": "ERROR",
+      "expected_execution_outcome": "FAILED",
+      "expected_input_validity": "VALID",
+      "expected_domain_evaluation": "NOT_EVALUATED",
+      "expected_project_duration": null,
+      "expected_critical_paths": []
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spu-structural-dag"
+version = "0.2.0"
+description = "Pluggable structural model adapters (Directed Graph / DAG and Entity-Relation) for SPU Core 0.2.0"
+requires-python = ">=3.10"
+dependencies = ["spu-core>=0.2.0,<0.3.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

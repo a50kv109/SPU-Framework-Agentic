@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/input.json",
+  "title": "ACP-SPU Network Input",
+  "type": "object",
+  "required": ["project_id", "activities"],
+  "properties": {
+    "project_id": { "type": "string", "minLength": 1 },
+    "unit": {
+      "type": "string",
+      "enum": ["minute", "hour", "day", "week", "month", "unit"],
+      "default": "day"
+    },
+    "activities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "duration"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "duration": { "type": "number", "minimum": 0 },
+          "predecessors": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "default": []
+          }
+        }
+      }
+    }
+  }
+}

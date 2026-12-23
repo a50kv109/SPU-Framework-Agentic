@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/config.json",
+  "title": "ACP-SPU Configuration",
+  "type": "object",
+  "properties": {
+    "allow_disconnected": {
+      "type": "boolean",
+      "default": true,
+      "description": "When true, disconnected valid DAG components evaluate as DEGRADED; when false, as VIOLATION."
+    },
+    "float_tol": {
+      "type": "number",
+      "minimum": 0,
+      "default": 1e-9,
+      "description": "Non-negative tolerance for zero-float critical-path comparison."
+    },
+    "max_critical_paths": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024,
+      "default": 64,
+      "description": "Upper bound on enumerated deterministic critical paths."
+    }
+  }
+}

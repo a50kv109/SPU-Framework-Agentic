@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acp-spu"
+version = "0.1.0"
+description = "Deterministic structural planning computational primitive (CPM/DAG) built on ACP Core 2.0"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["acp-core>=2.0.0,<3.0.0"]
+keywords = ["acp", "spu", "cpm", "dag", "scheduling", "deterministic"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

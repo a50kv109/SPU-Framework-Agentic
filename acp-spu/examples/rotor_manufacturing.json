@@ -1,0 +1,36 @@
+{
+  "project_id": "SPU-001",
+  "unit": "day",
+  "activities": [
+    {
+      "id": "A",
+      "name": "Подготовка заготовки",
+      "duration": 3,
+      "predecessors": []
+    },
+    {
+      "id": "B",
+      "name": "Обработка вала",
+      "duration": 5,
+      "predecessors": ["A"]
+    },
+    {
+      "id": "C",
+      "name": "Изготовление лопаток",
+      "duration": 4,
+      "predecessors": ["A"]
+    },
+    {
+      "id": "D",
+      "name": "Сборка",
+      "duration": 2,
+      "predecessors": ["B", "C"]
+    },
+    {
+      "id": "E",
+      "name": "Контроль",
+      "duration": 1,
+      "predecessors": ["D"]
+    }
+  ]
+}

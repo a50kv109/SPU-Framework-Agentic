@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spu-simple-structure"
+version = "0.2.0"
+description = "Generic structure summary and Digital SPU workflow demo primitives for SPU Core 0.2.0"
+requires-python = ">=3.10"
+dependencies = ["acp-core>=2.0.0,<3.0.0", "spu-core>=0.2.0,<0.3.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
