@@ -1,62 +1,72 @@
-# Agentic SPU 0.3.0 — Domain Architecture
+# Agentic SPU — Architecture (Aligned with M2 Baseline)
 
-**Status:** M1 Specification (Design & Contracts frozen prior to M2 implementation)  
-**Target Package:** `spu/spu-agentic/` (`spu_agentic` v0.3.0)  
-**Baseline Dependencies:** `spu_core == 0.2.0` (frozen), `acp_core == 2.0.0` (unmodified)
+- **Статус документа:** `PROPOSED / SPEC ALIGNED` с [`AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md) (**не утверждён** владельцем проекта; для независимой проверки)
+- **Статус реализации runtime:** `NOT IMPLEMENTED` (пакет `spu/spu-agentic/` ещё не создан)
+- **Замороженный фундамент:** `ACP Core 2.0.0` (`acp-core/`), `SPU Core 0.2.0` (`spu/spu-core/`)
+- **Единая дорожная карта:** `M0–M6`
 
----
-
-## 1. Architectural Purpose & Principle
-
-**Agentic SPU** is a domain extension layered above **SPU Core 0.2.0** that organizes collaborative intellectual work among heterogeneous participants (**executors**) pursuing a shared research objective:
-
-> SPU organizes the collaborative activity of executors with distinct capabilities, roles, and processing methods toward a shared goal. Executors may include AI agents, humans, Python programs, external services, and deterministic ACP computational primitives.
-
-SPU does **not** implement model intelligence inside SPU Core or ACP Core; it structures objectives, decomposes subtasks, coordinates dependencies and feedback loops, manages artifact provenance, enforces independent verification, and provides human control checkpoints.
+> **Примечание о согласовании:** прежняя редакция этого файла (M1 черновик `0.3.0`, сущности `ResearchProject`/`Workflow`, 10 состояний и этапы `M1–M4`) приведена в полное соответствие с `AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`.
 
 ---
 
-## 2. Strict Five-Layer Separation
+## 1. Назначение и архитектурный принцип
 
-| Layer | Package / Boundary | Responsibility | Forbidden Coupling |
+**SPU-Framework-Agentic** — специализированный слой над замороженным **SPU Core 0.2.0**, организующий совместную интеллектуальную деятельность разнородных исполнителей (`AI_AGENT`, `HUMAN`, `TOOL`, `ACP_PRIMITIVE`, `EXTERNAL_SERVICE`) вокруг общей цели проекта (`Project`).
+
+Фундаментальный принцип: **план важнее конкретного агента, а выполнение не равно приёмке.** Система разделяет устойчивую версионируемую структуру задач (`TaskPlan`), сменяемые назначения (`Assignment`), версионируемые результаты (`Artifact`) и независимую проверку (`Review` / `Revision`).
+
+---
+
+## 2. Строгое разделение слоёв
+
+| Слой | Путь / граница | Ответственность | Запрещённые зависимости |
 | :--- | :--- | :--- | :--- |
-| **1. ACP Core (`2.0.0`)** | `acp-core/` | Deterministic `ComputationBlock` contract, `BlockSpec`, `ComputationReport`, `Status`, `safe_invoke()`. | Zero agent state, zero LLM/API logic, zero workflow coordination. Unmodified. |
-| **2. SPU Core (`0.2.0`)** | `spu/spu-core/` | Domain-neutral `StructureModel`, `ParameterRegistry`, `ConstraintSpec`, `StructuralModelRegistry`, `PrimitiveRegistry`, `DomainRegistry`, `SpuExecutor`. | Zero AI vendor SDKs, zero agent state machines, zero CPM logic. Frozen at `0.2.0`. |
-| **3. Agentic SPU Domain (`0.3.0`)** | `spu/spu-agentic/` | `ResearchProject`, `Executor`, `Role`, `Task`, `Artifact`, `Workflow`, `Message`, `TaskStateMachine`, `VerificationManager`, `HumanControl`, `ResearchSynthesizer`. | Cannot modify `acp-core/` or `spu/spu-core/`; cannot import vendor LLM SDKs directly in domain entities. |
-| **4. Agent & Tool Adapters** | `spu/spu-agentic/src/spu_agentic/adapters/` | Implement `ExecutorAdapter` protocol for `SIMULATED` AI agents, Python tools, ACP primitive invocations (`acp_core.safe_invoke`), human-in-the-loop checkpoints, and future `REAL` external providers (Gemini, OpenAI, local models). | Must clearly separate `ExecutionMode.SIMULATED` from `ExecutionMode.REAL`. Cannot execute arbitrary unpermitted shell commands. |
-| **5. Application Layer** | `server.ts`, `src/` | Express bridge + Agentic Research Workspace UI for project overview, registries, workflow graph, task assignments, message log, artifact browser, verification results, synthesis report, and human approvals. | Never mocks backend state transitions in client UI; preserves Industrial CPM (`spu.cpm_schedule`) as an independent domain. |
+| **1. ACP Core (`2.0.0`)** | `acp-core/` *(IMPLEMENTED, unmodified)* | Детерминированный контракт `ComputationBlock`, `BlockSpec`, `ComputationReport`, `Status`, `safe_invoke()`, `config_fingerprint`. | Нет агентов, LLM-SDK и координации задач. |
+| **2. SPU Core (`0.2.0`)** | `spu/spu-core/` *(IMPLEMENTED, frozen)* | Доменно-нейтральные `StructureModel`, `ParameterSpec`, `ConstraintSpec`, реестры, `validate_generic_structure()`, `SpuExecutor`. | Нет агентов, LLM-SDK и доменной математики. |
+| **3. SPU Domain Extensions (`0.2.0`)** | `spu/spu-structural-dag/`, `spu/spu-examples/*` *(IMPLEMENTED)* | Адаптеры `DirectedGraphAdapter` / `EntityRelationAdapter` и готовые примитивы (`spu.cpm_schedule`, `simple.structure_summary`, `digital.workflow_check`, `custom.attribute_audit`). | Не изменяют `acp-core/` и `spu/spu-core/`. |
+| **4. Agentic SPU Layer** | `spu/spu-agentic/` *(NOT IMPLEMENTED, целевой слой M2–M4)* | 8 основных сущностей Уровня A (`Project`, `TaskPlan`, `Task`, `Assignment`, `Executor`, `Artifact`, `Review`, `Revision`), контракты `PlanChangeProposal`, инфраструктурный `EventLog`, интерфейс `StateStore`, FSM (9 состояний), `PlanValidator`, `Coordinator`, `VerificationManager`, `HumanController`. | Не изменяет `acp-core/` и `spu/spu-core/`; не импортирует vendor LLM-SDK внутрь доменных сущностей. |
+| **5. Executor Adapters** | `spu/spu-agentic/src/spu_agentic/adapters/` *(NOT IMPLEMENTED)* | Реализации `ExecutorAdapter` для `SIMULATED` AI-ролей, `ACP_PRIMITIVE` (через `SpuExecutor`), `TOOL` (allowlist Python), `HUMAN` и (позже) `ServerLlmAdapter` (`AI_AGENT`, `REAL`). | Обязаны разделять `ExecutorType` и `ExecutionMode`; никаких произвольных shell-команд. |
+| **6. Application Layer** | `server.ts`, `src/` *(SPU 0.2.0 IMPLEMENTED; Agentic UI — M5)* | Express-мост и React Workbench. Будущие маршруты `/api/agentic/*` и вкладка Agentic Workspace добавляются отдельно, не ломая SPU `0.2.0`. | Не имитирует backend-переходы состояний на клиенте. |
 
 ---
 
-## 3. Why AI Agents Are Not ACP `ComputationBlock`s
+## 3. Почему AI-агент не является ACP `ComputationBlock`
 
-| Dimension | ACP `ComputationBlock` | Agentic SPU `Executor` (`AI_AGENT` / `HUMAN`) |
+| Измерение | ACP `ComputationBlock` (`ACP_PRIMITIVE`, `REAL`) | AI-агент (`AI_AGENT`, `REAL` / `SIMULATED`) |
 | :--- | :--- | :--- |
-| **Execution Nature** | Strictly deterministic, stateless, bounded (`safe_invoke()`). | Stateful, probabilistic, iterative, potentially externally hosted. |
-| **Lifecycle** | Single atomic input -> `ComputationReport`. | Multi-step task assignment, waiting, revision (`NEEDS_REVISION`), rejection, human intervention. |
-| **Relationship** | **Tool / Evaluator** invoked deterministically *inside* a research workflow or by an agent task. | **Participant** coordinated by Agentic SPU toward a shared `ResearchProject`. |
-
-An agent (e.g., `MATHEMATICIAN` or `VERIFIER`) may delegate exact numerical checks or formula evaluations to an `ACP_PRIMITIVE` executor via `SpuExecutor` / `acp_core.safe_invoke()`, recording the returned `ComputationReport` as a provenance-linked `Artifact`.
+| **Природа** | Детерминированный, stateless, ограниченный `safe_invoke()`. | Вероятностный, контекстный, итеративный. |
+| **Жизненный цикл** | Один вызов → `ComputationReport`. | Назначение (`Assignment`), исполнение, `SUBMITTED`, проверка (`UNDER_REVIEW`), ревизия (`NEEDS_REVISION`). |
+| **Роль в системе** | Проверяемый инструмент / оракул, вызываемый из задачи. | Исполнитель, создающий гипотезы, модели, код или экспертную проверку. |
 
 ---
 
-## 4. Eight Core Agentic SPU Subsystems
+## 4. Компоненты Уровня A (первая рабочая версия)
 
-1. **Executor Registry (`ExecutorRegistry`):** Stores registered `Executor` identities, types (`AI_AGENT`, `HUMAN`, `PYTHON_TOOL`, `ACP_PRIMITIVE`, `EXTERNAL_SERVICE`), declared capabilities, adapter IDs, execution mode (`SIMULATED` / `REAL`), and availability.
-2. **Role Registry (`RoleRegistry`):** Defines vendor-independent functional roles (`RESEARCHER`, `MATHEMATICIAN`, `GEOMETRIC_MODEL_BUILDER`, `PROGRAMMER`, `VERIFIER`, `SYNTHESIZER`) and required capability profiles. Supports many-to-many executor/role assignment.
-3. **Task Manager (`TaskManager`):** Creates, decomposes, assigns, and tracks `Task` lifecycles, dependencies, input/output artifact references, and explicit `TaskStatus` transitions.
-4. **Workflow Coordinator (`WorkflowCoordinator`):** Models task graphs supporting sequential chains, parallel fan-out/fan-in, dependent/independent branches, review/feedback cycles (`NEEDS_REVISION`), rejection (`REJECTED`), reassignment, and bounded repeated execution (`max_revisions`, `max_steps`). Maps structurally onto `spu_core.StructureModel` (`workflow_graph` / `entity_relation`) for inspection without breaking `spu_core`.
-5. **Artifact Registry (`ArtifactRegistry`):** Versioned, immutable store of research artifacts (geometric models, formulas, proofs, hypotheses, Python code, numerical results, verification reports, synthesis reports) with full provenance (`produced_by_task`, `produced_by_executor`, `role`, `execution_mode`, `parent_artifact_ids`, `timestamp`).
-6. **Communication Interface (`MessageBus` / `CommunicationLog`):** Structured `Message` envelopes connecting participants (`TASK_ASSIGNMENT`, `ARTIFACT_SUBMITTED`, `VERIFICATION_REQUEST`, `REVISION_REQUESTED`, `REJECTION_NOTICE`, `HUMAN_INTERVENTION`, `SYNTHESIS_READY`) with `correlation_id`, avoiding unstructured chat-only state.
-7. **Verification Manager (`VerificationManager`):** Enforces independent verification (verifier cannot approve its own artifact), validates output structure before a task can transition to `COMPLETED`, triggers `NEEDS_REVISION` or `REJECTED`, and records contradiction/assumption checks.
-8. **Human Control (`HumanController`):** Explicit checkpoints allowing a human operator to approve outputs, reject/request revision, reassign tasks/roles, pause/resume, or cancel execution.
+- **8 основных сущностей:** `Project`, `TaskPlan`, `Task`, `Assignment`, `Executor`, `Artifact`, `Review`, `Revision`.
+- **Заложенный контракт эволюции плана:** `PlanChangeProposal` + `PlanChangeOperation` (контракт в **M2**, движок перепланирования — после базового цикла исполнения).
+- **Инфраструктура:** append-only `EventLog` (`EventRecord`) и абстракция `StateStore` (`InMemoryStore` для тестов, `SqliteStateStore` на stdlib `sqlite3` WAL для рабочего состояния).
+- **Планировщик и валидация:** `PlanValidator` явно проверяет уникальность ID, висячие ссылки и направленные циклы (Kahn/DFS), так как `DirectedGraphAdapter` в SPU Core отключает проверку висячих рёбер в `SpuExecutor.validate_task()`.
+- **Контроль качества:** `VerificationManager` с 3 видами проверок (`DETERMINISTIC`, `STRUCTURAL`, `LOGICAL_EXPERT`) и запретом самоподтверждения (`reviewer_executor_id != author_executor_id` в строгой политике).
+- **Контроль человека:** `HumanController` (`approve`, `request_revision`, `reject`, `reassign`, `pause`, `cancel`).
+
+### Сознательно отложено (Уровни B / C)
+- Динамический движок перепланирования и каскадный `STALE` (Уровень B);
+- `Message`-шина и полноценная многоконтурная память (Уровень B/C);
+- Внешние экспериментальные концепции `SOL 5.2`, `CSP-0.1`/`TDI`, 14-состояний FSM и аукционы исполнителей (Уровень C).
 
 ---
 
-## 5. Safety & Governance Boundaries
+## 5. Разделение этапов M2 и M3
 
-- **Core Immutability:** No runtime agent adapter has write access to `acp-core/` or `spu/spu-core/`.
-- **Controlled Tool Boundary:** `PYTHON_TOOL` and `ACP_PRIMITIVE` adapters execute only registered, allowlisted handlers—never arbitrary shell commands.
-- **Zero-Trust Verification:** Returning an executor payload never automatically marks a task `COMPLETED`; output schema validation and (when configured) independent `VERIFIER` checks are required.
-- **Execution Limits:** Bounded retries (`max_retries`), bounded revision cycles (`max_revisions`), step budgets (`max_steps`), and explicit per-task timeouts (`timeout_sec`) prevent runaway loops.
-- **Transparency (`SIMULATED` vs `REAL`):** Every `Executor` and `Artifact` records whether output came from a `SIMULATED` adapter or a `REAL` external integration; simulated outputs are never labeled as real AI responses.
+- **M2 — Core Contracts (`NOT IMPLEMENTED`, `NOT APPROVED`):** каркас `spu/spu-agentic/`, контракты 8 сущностей + `PlanChangeProposal` + `EventRecord`, `PlanValidator` (Kahn/DFS + висячие ссылки), протоколы `StateStore` и `ExecutorAdapter`, мост `bridge/spu_bridge.py` (`TaskPlan → StructureModel`), модульные тесты контрактов.
+- **M3 — Minimal Agentic Engine (`NOT IMPLEMENTED`):** реализации `InMemoryStore` и `SqliteStateStore` (WAL), исполняемая 9-состояний FSM, `Coordinator`, `VerificationManager`, `HumanController`, адаптеры исполнителей (`SimulatedAgentAdapter`, `AcpPrimitiveAdapter`, `PythonToolAdapter`, `HumanCheckpointAdapter`).
+
+---
+
+## 6. Ключевые инварианты `I1–I11`
+
+Полный перечень и критерии тестов зафиксированы в [`AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md), раздел 10:
+
+1. **Изоляция и целостность (M2/M3):** `acp-core/` и `spu/spu-core/` не изменяются (**I1**); `PlanValidator` отклоняет циклы, пустые/дублирующиеся ID и висячие ссылки (**I2**); `PlanChangeProposal` канонически сериализуется (**I11**).
+2. **Честная маркировка и история (M2/M3):** `ExecutorType` и `ExecutionMode` (`REAL` / `SIMULATED`) независимы и пробрасываются в `ArtifactProvenance` (**I3**); переназначение не меняет `TaskPlan.checksum_sha256` (**I4**); артефакты и проверки append-only с `parent_artifact_ids` (**I7**).
+3. **Приёмка и контроль циклов (M3):** выполнение ≠ приёмка (**I5**); запрет самоподтверждения при строгой политике (**I6**); `DETERMINISTIC` требует `proof_scope_note` и не снимает `LOGICAL_EXPERT` (**I8**); `COMPLETED` необратим (**I9**); каждый переход пишется в `EventLog`, а лимиты `ProjectLimits` переводят превышение в `FAILED` (**I10**).

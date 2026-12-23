@@ -2,15 +2,14 @@
 
 All notable changes to **SPU Framework** (`spu-framework`) are documented in this file.
 
-## [Unreleased] — Agentic SPU 0.3.0 (Architecture Specified Only)
+## [Unreleased] — `SPU-Framework-Agentic` (M2 Baseline Aligned; Runtime Not Implemented)
 
-### Added (Documentation & Contracts)
-- `docs/AGENTIC_SPU_ARCHITECTURE.md`: Five-layer architecture separating ACP Core, SPU Core, Agentic SPU Domain, Agent Adapters, and Application Layer.
-- `docs/AGENTIC_SPU_CONTRACT.md`: Formal contracts for `ResearchProject`, `Executor`, `Role`, `Task`, `Artifact`, `Workflow`, `Message`, and `ExecutorAdapter`.
-- `docs/AGENTIC_SPU_EXECUTION_MODEL.md`: 10-state `TaskStatus` lifecycle, independent verification, bounded `NEEDS_REVISION` loops, and human approval checkpoints.
-- `docs/AGENTIC_SPU_GEOMETRIC_RESEARCH_DEMO.md`: Specification for the Geometric Research Team square-and-circle scenario.
+### Added & Aligned (Documentation Only — No Runtime Changes)
+- `docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`: Active single source of truth for Level A (8 core entities, 9-state FSM, append-only `EventLog`, `ExecutorType × ExecutionMode`, 3 `VerificationKind` modes, `StateStore` & `ExecutorAdapter` protocols, contract-only `PlanChangeProposal`, `GEOM-RESEARCH-001` & Experiment A vs B).
+- Reconciled `docs/AGENTIC_SPU_ARCHITECTURE.md`, `docs/AGENTIC_SPU_CONTRACT.md`, `docs/AGENTIC_SPU_EXECUTION_MODEL.md`, `docs/AGENTIC_SPU_GEOMETRIC_RESEARCH_DEMO.md`, `README.md`, `PROJECT_STATUS.md`, and `ROADMAP.md` to eliminate legacy `ResearchProject`/`Workflow`/10-state/`0.3.0`/`M1–M4` drift.
+- Preserved `docs/agentic/M1_RESEARCH_AND_ARCHITECTURE.md` and `docs/agentic/ADR_INDEX.md` as aligned M1 records.
 
-*(Note: Runtime engine `M2`, simulated research execution `M3`, and Agentic Workbench UI `M4` are not yet implemented.)*
+*(Note: Runtime package `spu/spu-agentic/` (`M2`), engine (`M3`), `GEOM-RESEARCH-001` demo (`M4`), UI (`M5`), and legacy root doc updates (`M6`) are not yet implemented.)*
 
 ---
 

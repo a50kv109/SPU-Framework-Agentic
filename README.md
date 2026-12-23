@@ -5,13 +5,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 [![SPU Core](https://img.shields.io/badge/SPU_Core-0.2.0_Frozen-blue.svg)](docs/SPU_020_FREEZE_RECORD.md)
 [![ACP Core](https://img.shields.io/badge/ACP_Core-2.0.0_Unmodified-emerald.svg)](acp-core/README.md)
-[![Agentic SPU](https://img.shields.io/badge/Agentic_SPU-0.3.0_Spec-amber.svg)](docs/AGENTIC_SPU_ARCHITECTURE.md)
+[![Agentic SPU](https://img.shields.io/badge/Agentic_SPU-M2_Baseline_Proposed-amber.svg)](docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md)
 
 ---
 
 ## 1. Introduction & Purpose
 
-**SPU Framework** provides a reusable, domain-neutral structural environment for organizing computational tasks, pluggable domain primitives, and collaborative intellectual workflows executed by software tools, human operators, deterministic computational blocks, and (in the specified `0.3.0` extension) AI agents.
+**SPU Framework** provides a reusable, domain-neutral structural environment for organizing computational tasks, pluggable domain primitives, and collaborative intellectual workflows executed by software tools, human operators, deterministic computational blocks, and (in the specified Agentic SPU `M2 Baseline` extension) AI agents.
 
 Rather than binding the framework to a single problem class such as manufacturing scheduling or a specific AI vendor, SPU separates **how tasks are structured and coordinated** from **how individual primitives compute results** and **how deterministic contracts verify outputs**.
 
@@ -22,7 +22,7 @@ Rather than binding the framework to a single problem class such as manufacturin
 - **Contract–Structure–Domain Isolation:** `ACP Core` enforces deterministic computation contracts (`safe_invoke()`), `SPU Core` structures tasks and validates structural compatibility without domain math, and external `Domain Packages` implement specialized primitives.
 - **No Hardcoded Structural Assumptions:** `SPU Core 0.2.0` treats `directed_graph`, `dag`, `entity_relation`, `workflow_graph`, and `generic_structure` uniformly via pluggable `StructuralModelAdapter` interfaces.
 - **Deterministic Tooling Boundary:** Computational primitives invoked through `SpuExecutor` pass through `acp_core.safe_invoke()` and emit canonical `ComputationReport` envelopes with SHA-256 `config_fingerprint` values.
-- **Honest Implementation Separation:** Features that are `IMPLEMENTED` in `0.2.0` are strictly separated from `ARCHITECTURE SPECIFIED` / `NOT IMPLEMENTED` capabilities in `0.3.0`.
+- **Honest Implementation Separation:** Features that are `IMPLEMENTED` in `0.2.0` are strictly separated from `SPEC ALIGNED` / `NOT IMPLEMENTED` capabilities in the Agentic SPU `M2 Baseline`.
 
 ---
 
@@ -33,7 +33,7 @@ Rather than binding the framework to a single problem class such as manufacturin
 | **ACP Core** (`acp-core/`) | `2.0.0` (Unmodified) | Defines `BlockSpec`, `ComputationBlock`, `ComputationReport`, `CheckOutcome`, `DiagnosticItem`, `Status`, and `safe_invoke()`. Has zero knowledge of SPU, DAGs, workflows, or agents. |
 | **SPU Core** (`spu/spu-core/`) | `0.2.0` (Frozen) | Structures tasks (`StructureModel`, `ParameterSpec`, `ConstraintSpec`), negotiates compatibility between structural adapters and primitives, and invokes ACP blocks through `SpuExecutor`. |
 | **Domain Extensions** (`spu/spu-structural-dag/`, `spu/spu-examples/*`) | `0.2.0` | Supply specialized structural adapters and ACP-compliant domain primitives without modifying `acp-core/` or `spu/spu-core/`. |
-| **Agentic SPU** (`docs/AGENTIC_SPU_*.md`) | `0.3.0` (`ARCHITECTURE SPECIFIED`) | Extension specification for organizing multi-role research workflows among AI agents, humans, Python tools, and ACP primitives. |
+| **Agentic SPU** (`docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`) | `M2 Baseline` (`PROPOSED` / `NOT APPROVED` / `NOT IMPLEMENTED`) | Specialized multi-agent work-organization layer (8 core entities, 9-state FSM, `EventLog`, `ExecutorType × ExecutionMode`, `Review`/`Revision`, `PlanChangeProposal` contract). Separate from frozen `ACP Core` and `SPU Core`. |
 
 ---
 
@@ -71,11 +71,13 @@ flowchart TB
 | Digital workflow validation (`digital.workflow_check`) | `IMPLEMENTED` | `spu/spu-examples/simple-structure/` |
 | Custom extension example (`custom.attribute_audit`) | `IMPLEMENTED` | `spu/spu-examples/custom-primitive/` |
 | Express API bridge & React SPU Workbench | `IMPLEMENTED` | `server.ts`, `src/` |
-| Agentic SPU `0.3.0` architecture, contracts & demo specs | `ARCHITECTURE SPECIFIED` | `docs/AGENTIC_SPU_*.md` |
-| Agentic SPU execution engine (`M2`) | `NOT IMPLEMENTED` | `spu/spu-agentic/` *(not yet created)* |
-| Simulated Geometric Research Team execution (`M3`) | `NOT IMPLEMENTED` | *Planned (`SIMULATED` mode)* |
-| Agentic Research Workspace UI (`M4`) | `NOT IMPLEMENTED` | *Planned UI workspace* |
-| External Gemini / OpenAI / local agent adapters | `PLANNED` | *Adapter protocol defined only* |
+| Agentic SPU M2 Implementation Baseline (candidate source of truth) | `PROPOSED / SPEC ALIGNED` *(NOT APPROVED)* | `docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md` (aligned across `docs/AGENTIC_SPU_*.md`) |
+| Agentic SPU core contracts & `PlanValidator` (`M2`) | `NOT IMPLEMENTED` *(NOT APPROVED)* | `spu/spu-agentic/` *(not yet created)* |
+| Minimal Agentic engine, `StateStore`, 9-state FSM (`M3`) | `NOT IMPLEMENTED` | *Planned (`InMemoryStore` + `SqliteStateStore`)* |
+| `GEOM-RESEARCH-001` demo & Experiment A vs B (`M4`) | `NOT IMPLEMENTED` | *Planned (`SIMULATED` AI + `REAL` ACP tools)* |
+| Agentic Research Workspace UI (`M5`) | `NOT IMPLEMENTED` | *Planned `/api/agentic/*` + UI tab* |
+| External real LLM adapter (`ServerLlmAdapter`) | `PLANNED` | *Optional server-side adapter outside mandatory M4 scope* |
+| Full verification & legacy root docs update (`M6`) | `NOT IMPLEMENTED` | *`ARCHITECTURE.md`, `SPECIFICATION.md`, `index.html` stay at `0.1.0` until M6* |
 
 See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for the complete reconciled checklist.
 
@@ -89,7 +91,7 @@ See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for the complete reconciled checkli
 │   └── ISSUE_TEMPLATE/         # Bug report and feature request templates
 ├── acp-core/                   # Level 1: Unmodified ACP Core 2.0.0 + 20 baseline tests
 ├── acp-spu/                    # Legacy ACP-SPU 0.1.0 CPM package + 15 tests
-├── docs/                       # Specifications, freeze record, baseline manifest, Agentic SPU 0.3.0 design
+├── docs/                       # Specifications, freeze record, baseline manifest, Agentic SPU M2 Baseline docs
 ├── spu/
 │   ├── spu_workbench.py        # Composition root CLI invoked by Express
 │   ├── spu-core/               # Level 2: Domain-neutral SPU Core 0.2.0
@@ -132,35 +134,34 @@ See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for the complete reconciled checkli
 
 ---
 
-## 8. Agentic SPU Architectural Direction (`0.3.0` — `ARCHITECTURE SPECIFIED` / `NOT IMPLEMENTED`)
+## 8. Agentic SPU Architectural Direction (`M2 Baseline` — `PROPOSED` / `NOT APPROVED` / `NOT IMPLEMENTED`)
 
-The next architectural stage (`Agentic SPU 0.3.0`) extends SPU Framework to coordinate collaborative research among heterogeneous executors (`AI_AGENT`, `HUMAN`, `PYTHON_TOOL`, `ACP_PRIMITIVE`, `EXTERNAL_SERVICE`) sharing one `ResearchProject` objective across vendor-independent roles (`GEOMETRIC_MODEL_BUILDER`, `MATHEMATICIAN`, `RESEARCHER`, `VERIFIER`, `SYNTHESIZER`).
+The specialized **SPU-Framework-Agentic** branch sits strictly above unmodified `ACP Core 2.0.0` and frozen `SPU Core 0.2.0`. The proposed candidate single source of truth for Agentic SPU architecture is [`docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md) (Level A: **8 core entities** — `Project`, `TaskPlan`, `Task`, `Assignment`, `Executor`, `Artifact`, `Review`, `Revision` — plus append-only **`EventLog`**, **9-state FSM**, orthogonal **`ExecutorType × ExecutionMode`**, three **`VerificationKind`** modes, **`StateStore`** protocol, invariants **`I1–I11`**, and contract-only **`PlanChangeProposal`**).
 
 ```mermaid
 flowchart LR
-    %% NOTE: Architecturally specified for 0.3.0 — NOT YET IMPLEMENTED in runtime code
-    OBJ["ResearchProject Objective<br/>(Square & Circle Geometry)<br/>[SPECIFIED · NOT IMPLEMENTED]"]
-    T1["T1: Geometric Model<br/>GEOMETRIC_MODEL_BUILDER<br/>[SPECIFIED]"]
-    T2["T2: Mathematical Analysis<br/>MATHEMATICIAN<br/>[SPECIFIED]"]
-    T3["T3: Alternative Hypotheses<br/>RESEARCHER<br/>[SPECIFIED]"]
-    ACP["ACP Deterministic Checks<br/>via SpuExecutor (0.2.0)<br/>[IMPLEMENTED BASELINE]"]
-    T4["T4: Independent Review<br/>VERIFIER<br/>[SPECIFIED]"]
-    T5["T5: Research Synthesis<br/>SYNTHESIZER<br/>[SPECIFIED]"]
-    HUM["HumanControl Checkpoint<br/>Approve / Reject / Reassign<br/>[SPECIFIED]"]
+    %% NOTE: Proposed M2 Baseline specification — NOT APPROVED, NOT YET IMPLEMENTED in runtime code
+    OBJ["Project Objective<br/>(GEOM-RESEARCH-001: Square & Circle)<br/>[PROPOSED · NOT IMPLEMENTED]"]
+    T1["T1_GEOM<br/>AI_AGENT / SIMULATED<br/>[SPEC]"]
+    T2["T2_MATH<br/>AI_AGENT / SIMULATED<br/>[SPEC]"]
+    T3["T3_ACP_CHECK<br/>ACP_PRIMITIVE / TOOL / REAL<br/>(SpuExecutor + formula checker)"]
+    T4["T4_REVIEW<br/>LOGICAL_EXPERT (Review / Revision)<br/>[SPEC]"]
+    T5["T5_SYNTH<br/>final_research_report.json<br/>[SPEC]"]
+    HUM["HumanController<br/>HUMAN / REAL<br/>[SPEC]"]
 
     OBJ --> T1
     T1 --> T2
     T1 --> T3
-    T2 -. "optional tool call" .-> ACP
+    T2 --> T3
     T2 --> T4
     T3 --> T4
-    T4 -- "NEEDS_REVISION loop" --> T2
-    T4 -- "VALID" --> T5
-    HUM -. "approve / intervene" .-> T4
+    T4 -- "NEEDS_REVISION (Revision)" --> T2
+    T4 -- "APPROVE" --> T5
+    HUM -. "approve / revise / reassign" .-> T4
     HUM -. "approve" .-> T5
 ```
 
-Full specifications are documented in [`docs/AGENTIC_SPU_ARCHITECTURE.md`](docs/AGENTIC_SPU_ARCHITECTURE.md), [`docs/AGENTIC_SPU_CONTRACT.md`](docs/AGENTIC_SPU_CONTRACT.md), [`docs/AGENTIC_SPU_EXECUTION_MODEL.md`](docs/AGENTIC_SPU_EXECUTION_MODEL.md), and [`docs/AGENTIC_SPU_GEOMETRIC_RESEARCH_DEMO.md`](docs/AGENTIC_SPU_GEOMETRIC_RESEARCH_DEMO.md).
+Aligned specifications: [`docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md), [`docs/AGENTIC_SPU_ARCHITECTURE.md`](docs/AGENTIC_SPU_ARCHITECTURE.md), [`docs/AGENTIC_SPU_CONTRACT.md`](docs/AGENTIC_SPU_CONTRACT.md), [`docs/AGENTIC_SPU_EXECUTION_MODEL.md`](docs/AGENTIC_SPU_EXECUTION_MODEL.md), and [`docs/AGENTIC_SPU_GEOMETRIC_RESEARCH_DEMO.md`](docs/AGENTIC_SPU_GEOMETRIC_RESEARCH_DEMO.md). Historical M1 research notes and ADRs live in `docs/agentic/`. Legacy root docs (`ARCHITECTURE.md`, `SPECIFICATION.md`, `index.html`) describe `ACP-SPU 0.1.0` and are scheduled for update at **M6**.
 
 ---
 
@@ -261,15 +262,18 @@ See [`docs/SPU_EXTENSION_GUIDE.md`](docs/SPU_EXTENSION_GUIDE.md) for the complet
 
 ---
 
-## 12. Roadmap
+## 12. Roadmap (`M0–M6`)
 
-- **Phase 1 — SPU Foundation `0.2.0`:** Completed and frozen (`IMPLEMENTED`).
-- **Phase 2 — Agentic SPU `0.3.0` Architecture:** Completed and documented (`ARCHITECTURE SPECIFIED`).
-- **Phase 3 — Minimal Agentic Engine:** `NOT IMPLEMENTED`.
-- **Phase 4 — Geometric Research Team Demonstration:** `NOT IMPLEMENTED`.
-- **Phase 5 — Agentic Research Workbench:** `NOT IMPLEMENTED`.
+- **Base Platform — SPU Foundation `0.2.0`:** Completed and frozen (`IMPLEMENTED`).
+- **M0 — Architecture Discovery:** Accepted (`DONE`).
+- **M1 — Research & Critical Review:** Completed; consolidated into proposed M2 Baseline candidate (`DONE`, NOT APPROVED as M2 gate yet).
+- **M2 — Core Contracts (`spu/spu-agentic/`):** Specification aligned (`PROPOSED / SPEC ALIGNED`, `NOT APPROVED`); runtime code `NOT IMPLEMENTED`.
+- **M3 — Minimal Agentic Engine:** `NOT IMPLEMENTED`.
+- **M4 — `GEOM-RESEARCH-001` Demo & Experiment A vs B:** `NOT IMPLEMENTED`.
+- **M5 — Agentic Workbench UI:** `NOT IMPLEMENTED`.
+- **M6 — Full Verification & Root Docs Sync:** `NOT IMPLEMENTED`.
 
-See [`ROADMAP.md`](ROADMAP.md) for full details and future domain directions.
+See [`ROADMAP.md`](ROADMAP.md) and [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for full details.
 
 ---
 

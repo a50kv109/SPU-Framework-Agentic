@@ -1,50 +1,43 @@
-# Agentic SPU 0.3.0 — Geometric Research Team Demonstration Spec
+# Agentic SPU — Geometric Research Demo (`GEOM-RESEARCH-001`)
 
-**Status:** M1 Demo Specification (Target implementation: M3)  
-**Execution Mode in 0.3.0 Prototype:** `SIMULATED` (explicitly marked `ExecutionMode.SIMULATED`; deterministic coordination without claiming live LLM reasoning)
+- **Статус документа:** `PROPOSED / SPEC ALIGNED` с [`AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md) (**не утверждён** владельцем проекта; для независимой проверки)
+- **Статус реализации runtime:** `NOT IMPLEMENTED` (целевой этап **M4**)
+- **Каноническая тема:** квадрат со стороной $s$ и вписанная/описанная окружности *(уточнение: ссылки на «2D-ферму под нагрузками» в сторонних обзорах не относятся к этому сценарию)*.
 
 ---
 
-## 1. Research Objective
+## 1. Цель проекта (`Project`)
 
 - **Project ID:** `GEOM-RESEARCH-001`
 - **Title:** `Geometric Research Team — Square & Circle Relationship`
-- **Objective:**  
-  *"Investigate a geometric relationship involving a square and a circle, formulate mathematical hypotheses, construct geometric representations, verify the results and prepare a research report."*
-- **Scope:** Compare inscribed and circumscribed circle–square configurations, track geometric invariants, derive algebraic descriptions, surface alternative formulations, independently verify consistency, and synthesize findings with explicit epistemic classification.
+- **Objective:** построить геометрическую модель квадрата со стороной $s$ и двух окружностей (вписанной и описанной), сформулировать математические гипотезы о соотношениях радиусов, площадей и периметров, независимо проверить вычисления детерминированными инструментами ACP и сформировать проверенный итоговый отчёт.
 
 ---
 
-## 2. Functional Roles & Expected Artifacts
+## 2. Пример `TaskPlan v1` и назначений (`Assignment`)
 
-| Task ID | Role (`RoleType`) | Responsibilities | Dependencies | Output Artifact |
-| :--- | :--- | :--- | :--- | :--- |
-| `T1_GEOMETRY` | `GEOMETRIC_MODEL_BUILDER` | Define square vertices, side length $s$, center $(0,0)$, inscribed/circumscribed circle radii, coordinates, and explicit geometric assumptions/invariants. | None | `geometric_model.json` |
-| `T2_MATH` | `MATHEMATICIAN` | Formulate algebraic equations for radii $r_{in} = s/2$ and $r_{out} = s\sqrt{2}/2$, area/perimeter ratios, and analytical derivations referencing `geometric_model.json`. | `T1_GEOMETRY` | `mathematical_analysis.json` |
-| `T3_RESEARCH` | `RESEARCHER` | Explore alternative formulations (polar/parametric representation, coordinate transformation, discrete approximation), propose additional hypotheses, and list unresolved questions. | `T1_GEOMETRY` *(runs in parallel with `T2_MATH` when >=2 executors are available)* | `research_notes.json` |
-| `T4_VERIFY` | `VERIFIER` | Independently inspect `geometric_model.json`, `mathematical_analysis.json`, and `research_notes.json`; check consistency, numerical invariants, and unsupported assumptions; trigger `NEEDS_REVISION` if a contradiction or gap is seeded/detected. | `T2_MATH`, `T3_RESEARCH` | `verification_report.json` |
-| `T5_SYNTHESIS` | `SYNTHESIZER` | Combine all validated artifacts and verification findings into the final structured research report with full artifact provenance. | `T4_VERIFY` | `final_research_report.json` |
-
----
-
-## 3. Team Topologies Supported
-
-1. **Single-Agent Multi-Role Mode (`1` AI Executor):**
-   - One `AI_AGENT` (`exec.polymath.sim`) registers capabilities spanning geometry, math, research, verification, and synthesis.
-   - `WorkflowCoordinator` assigns `T1 -> T2 -> T3 -> T4 -> T5` sequentially, switching `assigned_role` per task and recording distinct role provenance on every artifact.
-2. **Four-Agent Collaborative Team Mode (`4+` Executors):**
-   - Distinct executors (`exec.geometer.sim`, `exec.mathematician.sim`, `exec.researcher.sim`, `exec.verifier.sim`, plus optional `exec.synthesizer.sim` / `exec.acp_math_checker`).
-   - After `T1_GEOMETRY` completes, `T2_MATH` and `T3_RESEARCH` become `READY` simultaneously and execute in parallel (`parallel_wave`).
-3. **Revision Loop Demonstration:**
-   - Configurable scenario (`inject_contradiction=True` or inconsistent assumption in `T1`/`T2` v1): `T4_VERIFY` rejects v1 with `NEEDS_REVISION`, returning `T2_MATH` (or `T1_GEOMETRY`) for revision (`v2`), re-running `T4_VERIFY` (`VALID`), and preserving both `v1` and `v2` artifact versions + provenance before `T5_SYNTHESIS` produces the final report.
+| Task ID | Задача | Зависимости | Обязательные проверки (`VerificationKind`) | Пример назначения (`ExecutorType`, `ExecutionMode`) | Выходной артефакт |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `T1_GEOM` | Задать вершины квадрата, центр $(0,0)$, $r_{in}$, $r_{out}$ и допущения | — | `STRUCTURAL` | `exec.geometer` (`AI_AGENT`, `SIMULATED`) | `geometric_model.json` |
+| `T2_MATH` | Вывести формулы $r_{in}=s/2$, $r_{out}=s\sqrt{2}/2$, отношения площадей и гипотезу для правильного $n$-угольника | `T1_GEOM` | `STRUCTURAL`, `DETERMINISTIC` | `exec.mathematician` (`AI_AGENT`, `SIMULATED`) | `math_hypotheses.json` |
+| `T3_ACP_CHECK` | Детерминированно проверить формулы ($s=10, 1, \sqrt{3}$), остатки и валидность графа плана (`digital.workflow_check` через `ACP_PRIMITIVE` + численный чекер формул через `TOOL`) | `T1_GEOM`, `T2_MATH` | `DETERMINISTIC` | `exec.acp_verifier` (`ACP_PRIMITIVE` / `TOOL`, `REAL`) | `acp_check_report.json` *(с `ArtifactProvenance` и `config_fingerprint`)* |
+| `T4_REVIEW` | Независимо сопоставить модель, формулы и отчёт ACP; отделить факты от гипотез и зафиксировать `proof_scope_note` | `T2_MATH`, `T3_ACP_CHECK` | `LOGICAL_EXPERT` | `exec.reviewer` (`AI_AGENT`, `SIMULATED`, `!= exec.mathematician`) | `Review` + `verification_report.json` |
+| `T5_SYNTH` | Собрать итоговый отчёт с разделением проверенных фактов, выводов, гипотез, открытых вопросов и противоречий | `T4_REVIEW` | `STRUCTURAL` *(при `requires_human_approval=True` — независимый гейт `HUMAN`)* | `exec.synthesizer` (`AI_AGENT`, `SIMULATED`) + гейт `exec.human` (`HUMAN`, `REAL`) | `final_research_report.json` |
 
 ---
 
-## 4. Synthesis Epistemic Discipline
+## 3. Сценарные режимы M4
 
-`final_research_report.json` must explicitly separate five sections—**never claiming a mathematical theorem has been formally proven merely because a workflow completed**:
-1. `verified_facts` — Checks explicitly validated by `VERIFIER` and deterministic numerical evaluations.
-2. `mathematical_derivations` — Symbolic/algebraic expressions recorded in `mathematical_analysis.json`.
-3. `hypotheses` — Candidate conjectures proposed by `RESEARCHER` requiring further investigation.
-4. `unresolved_questions` — Open edge cases or unverified generalizations.
-5. `detected_contradictions` — Discrepancies found across `v1`/`v2` iterations or between artifacts.
+1. **Позитивный прогон (команда):** независимые роли; `T1_GEOM` → `T2_MATH` → `T3_ACP_CHECK` (`REAL`) → `T4_REVIEW` → `T5_SYNTH`.
+2. **Цикл исправления ошибки (`Review → Revision`):** в `T2_MATH` v1 намеренно вносится ошибка (например, $S_{out} = \pi s^2$ вместо $\pi s^2 / 2$). `T3_ACP_CHECK` (`REAL`) фиксирует невязку, `T4_REVIEW` создаёт `Review(NEEDS_REVISION)` и `Revision #1`, `T2_MATH` выпускает `math_hypotheses.json` v2 (`parent_artifact_ids: [v1]`), после повторной проверки формируется финальный отчёт с сохранённой историей `v1 → v2`.
+3. **Замена исполнителя:** переназначение задачи через закрытие старого `Assignment` и создание нового без изменения `TaskPlan.checksum_sha256`.
+4. **Сравнительные эксперименты M4 (проверка гипотезы о пользе MAS):**
+   - **Эксперимент A:** один AI-исполнитель с тем же набором детерминированных инструментов ACP;
+   - **Эксперимент B:** несколько специализированных ролей под координацией Agentic SPU.
+   - При сопоставимых ограничениях по шагам, вызовам и бюджету сравниваются: корректность результата, выявление внесённых ошибок, стоимость и воспроизводимость.
+
+---
+
+## 4. Эпистемическая дисциплина итогового отчёта
+
+`final_research_report.json` строго разделяет: `verified_facts` (только реально проверенные утверждения), `mathematical_derivations`, `hypotheses`, `unresolved_questions` и `detected_contradictions`. Завершение задачи **не** означает формальное доказательство теоремы; численная проверка ACP всегда сопровождается `proof_scope_note`.

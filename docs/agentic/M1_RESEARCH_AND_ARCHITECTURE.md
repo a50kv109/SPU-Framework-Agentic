@@ -1,6 +1,6 @@
 # M1 — Research and Architecture (`SPU-Framework-Agentic`)
 
-- **Статус этапа:** Завершено проектирование (ожидает утверждения перед стартом M2)
+- **Статус этапа:** `DONE` (архивное исследование M1; **актуальным источником истины** является [`docs/AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](../AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md))
 - **Базовый фундамент (не изменён):** `ACP Core 2.0.0` (`acp-core/`), `SPU Core 0.2.0` (`spu/spu-core/`, frozen)
 - **Правило верификации фактов:** каждый раздел явно помечает:
   - **[ФАКТ]** — подтверждённые сведения из официальной документации/репозиториев или фактического кода Remix;
@@ -220,10 +220,10 @@ stateDiagram-v2
 | Этап | Название | Статус | Ключевой результат |
 | --- | --- | --- | --- |
 | **M0** | Architecture Discovery | **ПРИНЯТ** | Аудит Remix, проверка базовых тестов (`20+12+15`), границы наследуемого ядра |
-| **M1** | Research and Architecture | **ГОТОВ К ПРИЁМКЕ** | Данный отчёт, `ADR_INDEX.md`, согласованная модель `TaskPlan`/`Assignment`, FSM с `UNDER_REVIEW`, адаптивное перепланирование и `SqliteStateStore` |
-| **M2** | Core Contracts | Не начат | Пакет `spu/spu-agentic/` (`contracts/`, `bridge/`), валидатор `PlanValidator`, проекция в `StructureModel`, юнит-тесты контрактов |
-| **M3** | Minimal Agentic Engine | Не начат | `StateStore` (`InMemory` + `SQLite`), реестры, FSM, `WorkflowCoordinator`, `VerificationManager`, `PlanChangeProposal`, `HumanController`, юнит-тесты |
-| **M4** | Demonstration | Не начат | Сценарий `GEOM-RESEARCH-001` (1 агент/мультиролевой, команда с параллельной волной, цикл `NEEDS_REVISION`, сценарий адаптивного перепланирования + реальный `ACP_PRIMITIVE`-чек) |
+| **M1** | Research and Architecture | **DONE** *(консолидирован в M2 Baseline)* | Данный отчёт, `ADR_INDEX.md`, согласованная модель `TaskPlan`/`Assignment`, 9-состояний FSM, `StateStore` |
+| **M2** | Core Contracts | Не начат *(SPEC ALIGNED)* | Пакет `spu/spu-agentic/` (`contracts/`, `bridge/`), валидатор `PlanValidator`, проекция в `StructureModel`, юнит-тесты контрактов |
+| **M3** | Minimal Agentic Engine | Не начат | `StateStore` (`InMemory` + `SQLite`), реестры, 9-состояний FSM, `Coordinator`, `VerificationManager`, `HumanController`, юнит-тесты *(динамический движок `PlanChangeProposal` вынесен за базовый цикл)* |
+| **M4** | Demonstration | Не начат | Сценарий `GEOM-RESEARCH-001` (Эксперимент A vs Эксперимент B, цикл `NEEDS_REVISION`, переназначение без мутации `TaskPlan`, реальный `ACP_PRIMITIVE`-чек) |
 | **M5** | Workbench UI | Не начат | Маршруты `/api/agentic/*` в `server.ts` и раздел Agentic Workspace в `src/` рядом с SPU `0.2.0` |
 | **M6** | Verification | Не начат | Полный прогон всех тестов (`acp-core`, `spu`, `acp-spu`, `spu-agentic`, `tsc`, `vite build`, проверка в браузере), аудит неизменности ядра, синхронизация документации и корневых метаданных |
 

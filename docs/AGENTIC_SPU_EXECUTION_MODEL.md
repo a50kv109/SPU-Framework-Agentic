@@ -1,64 +1,61 @@
-# Agentic SPU 0.3.0 — Execution Model & State Machine
+# Agentic SPU — Execution Model & 9-State FSM (Aligned with M2 Baseline)
 
-**Status:** M1 Specification (Target module: `spu/spu-agentic/src/spu_agentic/engine/`)
+- **Статус документа:** `PROPOSED / SPEC ALIGNED` с [`AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md) (**не утверждён** владельцем проекта; для независимой проверки)
+- **Статус реализации runtime:** `NOT IMPLEMENTED` (протоколы в **M2**, исполняемый FSM и адаптеры в **M3**)
+
+> **Примечание о согласовании:** прежняя 10-состояний модель (`CREATED`/`READY`/`RUNNING`/`WAITING`/`REJECTED` и откат `COMPLETED → NEEDS_REVISION`) **заменена** на предлагаемую **9-состояний FSM** с необратимым `COMPLETED`, отдельным этапом `UNDER_REVIEW` и самостоятельными объектами `Review` и `Revision`.
 
 ---
 
-## 1. Task State Transition Matrix
+## 1. Матрица переходов 9-состояний FSM
 
-A task **cannot** become `COMPLETED` merely because an executor returned a response. Every response passes through contract validation and (when required) verification or human checkpoints.
-
-| Current State | Allowed Next States | Trigger / Guard Condition |
+| Текущее состояние | Допустимые переходы | Условие / триггер |
 | :--- | :--- | :--- |
-| `CREATED` | `READY`, `CANCELLED` | `READY` when all `dependencies` are `COMPLETED` (and not blocked by human pause). |
-| `READY` | `ASSIGNED`, `CANCELLED` | `ASSIGNED` when an `Executor` is `AVAILABLE` and satisfies `task.required_capabilities`. Missing capability emits diagnostic `MISSING_EXECUTOR_CAPABILITY` and keeps task unrunnable or `FAILED` if strict. |
-| `ASSIGNED` | `RUNNING`, `READY`, `CANCELLED` | `RUNNING` upon `adapter.receive_task()` acceptance; `READY` if reassigned by `HumanController`. |
-| `RUNNING` | `WAITING`, `COMPLETED`, `NEEDS_REVISION`, `FAILED`, `CANCELLED` | Output validator checks structural completeness + provenance: <br>• Timeout/exception -> retry up to `max_retries`, else `FAILED`. <br>• `requires_human_approval=True` -> `WAITING`. <br>• Valid output & no pending approval -> `COMPLETED`. |
-| `WAITING` | `COMPLETED`, `NEEDS_REVISION`, `REJECTED`, `ASSIGNED`, `CANCELLED` | Resolved by `HumanController` (`approve`, `request_revision`, `reject`, `reassign`, `cancel`). |
-| `NEEDS_REVISION` | `READY`, `ASSIGNED`, `REJECTED`, `CANCELLED` | Triggered by `VERIFIER` findings or `HUMAN` revision request. Increments `revision_count`; if `revision_count > workflow.max_revisions`, transitions to `REJECTED`. |
-| `REJECTED` | *(terminal, or `READY` via explicit human override)* | Permanent rejection unless human intervenes to reopen/reassign. |
-| `FAILED` | `READY`, `CANCELLED` | Retriable only via explicit human reset/reassignment. |
-| `COMPLETED` | `NEEDS_REVISION` | Only when a downstream `VERIFIER` or `HUMAN` rejects the produced artifact and opens a feedback loop on the upstream producer task. |
-| `CANCELLED` | *(terminal)* | Project or task aborted by `HumanController`. |
+| `PENDING` | `ASSIGNED`, `CANCELLED` | Все предшественники из `TaskPlan.dependencies` в `COMPLETED`; создан активный `Assignment`. |
+| `ASSIGNED` | `IN_PROGRESS`, `PENDING`, `CANCELLED` | Адаптер принял задачу (`IN_PROGRESS`) или назначение снято/заменено до старта (`PENDING`). |
+| `IN_PROGRESS` | `SUBMITTED`, `FAILED`, `CANCELLED` | Результат прошёл базовую схему и сохранён как `Artifact` с полным `ArtifactProvenance`. Прямой переход `IN_PROGRESS → COMPLETED` **запрещён**. Ошибка/таймаут сверх `max_retries_per_task` → `FAILED`. |
+| `SUBMITTED` | `UNDER_REVIEW`, `CANCELLED` | Координатор запускает все проверки из `task.required_verifications`. |
+| `UNDER_REVIEW` | `COMPLETED`, `NEEDS_REVISION`, `FAILED`, `CANCELLED` | • `COMPLETED` — только если по всем `required_verifications` есть `Review(APPROVE)` на актуальный `Artifact`, соблюдено правило независимости и (при `requires_human_approval=True`) получено одобрение `HUMAN`.<br>• `NEEDS_REVISION` — хотя бы один `Review(NEEDS_REVISION)`; создаётся запись `Revision`.<br>• `FAILED` — `Review(REJECT)` либо превышение `max_revisions_per_task`. |
+| `NEEDS_REVISION` | `ASSIGNED`, `CANCELLED` | Создаётся новое `Assignment` (новая попытка и новая версия `Artifact` со ссылкой в `parent_artifact_ids`). |
+| `COMPLETED` | *(терминально для данной версии задачи)* | Разблокирует зависимые задачи. Повторное открытие этой же версии запрещено (исправление поздней ошибки оформляется новой задачей/версией `TaskPlan`). |
+| `FAILED` | `PENDING`, `CANCELLED` | Перезапуск возможен **только** явным действием `HumanController`. |
+| `CANCELLED` | *(терминально)* | Отмена человеком или политикой проекта. |
 
 ---
 
-## 2. Independent Verification & Feedback Loops
+## 2. Независимая проверка и границы доказательности
 
-1. **No Self-Approval:** `VerificationManager` checks `verifier_executor_id` and `producer_task.assigned_executor` / `producer_artifact.produced_by_role`. A `VERIFIER` task cannot verify an artifact it produced under the same `role_id` (`VERIFIER` cannot approve `verification_report.json` via another `VERIFIER` self-loop); in single-agent mode where one AI executor swaps roles sequentially, the system records distinct `produced_by_role` entries (`GEOMETRIC_MODEL_BUILDER` vs `VERIFIER`) and forbids a `VERIFIER` task from reviewing its own verification output.
-2. **Feedback Cycle (`NEEDS_REVISION`):**
-   - When `VERIFIER` emits `decision = "NEEDS_REVISION"` targeting upstream task `T_k` (e.g., `GEOMETRIC_MODEL_BUILDER` or `MATHEMATICIAN`):
-     1. `T_k` transitions `COMPLETED -> NEEDS_REVISION -> READY` (with `revision_count += 1` and revision instructions attached in `Message(REVISION_REQUESTED)`).
-     2. Dependent downstream tasks (including `VERIFIER` and `SYNTHESIZER`) are marked `CREATED` / re-queued behind `T_k` so they re-run against the newly produced artifact `v(n+1)`.
-     3. Previous artifact versions (`v1`) remain preserved in `ArtifactRegistry`; `v2` links `parent_artifact_ids = ("ART-...-v1",)`.
-   - When `revision_count > max_revisions`, `T_k` transitions to `REJECTED` and the workflow halts cleanly with a transparent failure/rejection record.
-
----
-
-## 3. Parallel & Sequential Coordination
-
-- **Step Scheduling (`WorkflowCoordinator.step()`):**
-  1. Scan `CREATED` tasks whose `dependencies` are all `COMPLETED` -> transition to `READY`.
-  2. Match all `READY` tasks to available `Executor`s matching `required_capabilities` (preserving deterministic lexicographic ordering by `task_id` and `executor_id` for reproducible simulated runs).
-  3. Multiple `READY` tasks whose capabilities are satisfied by distinct `AVAILABLE` executors execute concurrently within the same coordination wave (`parallel_wave`), while a single-executor configuration executes them sequentially across steps as the executor becomes `AVAILABLE` between steps.
-- **Deterministic Coordination Guarantee:** Under `ExecutionMode.SIMULATED` with deterministic task ordering and fixed timestamps/sequence counters in test mode, identical project definitions produce identical task transition logs, message sequences, and artifact version chains.
+1. **Три вида проверок (`VerificationKind`):**
+   - `STRUCTURAL` — полнота схемы, наличие `parent_artifact_ids`, корректность `ArtifactProvenance` и графа плана;
+   - `DETERMINISTIC` — воспроизводимые численные/программные/ACP-проверки через `spu_core.SpuExecutor` → `acp_core.safe_invoke()` с записью `config_fingerprint`;
+   - `LOGICAL_EXPERT` — смысловой, логический или экспертный разбор независимым `AI_AGENT` или `HUMAN`.
+2. **Ограничение `DETERMINISTIC`-проверки:** численное равенство с заданным допуском **не** доказывает логическую истинность общего математического утверждения; поле `Review.proof_scope_note` обязательно, и `DETERMINISTIC` не снимает требование `LOGICAL_EXPERT`, если оно задано в `Task.required_verifications`.
+3. **Запрет самоподтверждения:** при строгой политике `Review` с `is_independent_executor == False` (`reviewer_executor_id == artifact.provenance.executor_id`) не переводит задачу в `COMPLETED`.
 
 ---
 
-## 4. Timeout, Retry, Failure & ACP Tool Bridge
+## 3. Переназначение, ревизии и будущая адаптация плана
 
-- **Timeout Enforcement:** Each `execute_task()` call runs with a `timeout_sec` budget. Simulated timeout adapters or exceeded deadlines emit `TASK_TIMEOUT`, increment `retry_count`, and transition to `FAILED` once `retry_count > max_retries`.
-- **ACP Tool Integration inside Agent Workflows:**
-  - When a `MATHEMATICIAN` or `VERIFIER` subtask needs deterministic numerical verification (e.g., checking Pythagorean residuals $R^2 - (s/2)^2$, area ratios, or DAG workflow structure via `digital.workflow_check`), the agent or `ACP_PRIMITIVE` executor invokes `spu_core.SpuExecutor.execute(...)` -> `acp_core.safe_invoke(...)`.
-  - The resulting ACP `ComputationReport` is stored in `ArtifactRegistry` (`artifact_type="acp_report"`) with its SHA-256 `config_fingerprint` and exact ACP `Status`.
+- **Переназначение (`Assignment`):** старый `Assignment` закрывается (`is_active=False`, `unassigned_at`), создаётся новый с `attempt_number + 1`. `TaskPlan` (включая `checksum_sha256`) и сохранённые артефакты не изменяются (**I4**).
+- **Цикл ревизии (`Revision`):** `Artifact v1` сохраняется неизменно; новая попытка порождает `Artifact v2` с `parent_artifact_ids=(v1.artifact_id,)`, а `Revision` (`OPEN → RESOLVED | SUPERSEDED`) закрывается только после нового `Review(APPROVE)` (**I7**).
+- **Хранение состояния (`StateStore`):** интерфейс `StateStore` определяется в **M2**; в **M3** реализуются `InMemoryStore` (тесты) и `SqliteStateStore` (Python stdlib `sqlite3`, WAL). Все runtime-переходы `TaskStatus` записываются через `StateStore.update_task_status(...)` вместе с `EventRecord` в `EventLog`, не мутируя иммутабельный `TaskPlan` (**I10**).
+- **Ортогональные режимы исполнителей:** `ExecutorAdapter` сохраняет независимые `ExecutorType` (`AI_AGENT | HUMAN | TOOL | ACP_PRIMITIVE | EXTERNAL_SERVICE`) и `ExecutionMode` (`REAL | SIMULATED`), пробрасывая их в `ArtifactProvenance` (**I3**).
+- **Интеграция ACP-инструментов:** вызов детерминированных блоков идёт строго через `AcpPrimitiveAdapter` (`ACP_PRIMITIVE`, `REAL`) → `SpuExecutor.execute()` → `acp_core.safe_invoke()`, а `ComputationReport` (включая `config_fingerprint`) сохраняется как `Artifact` (**I1**).
+- **Адаптивное перепланирование (`PlanChangeProposal`):** контракт атомарных операций зафиксирован в **M2** (**I11**); динамическое перепланирование (создание `TaskPlan v(k+1)` с проверкой циклов) внедряется **после** верификации базового цикла исполнения (Уровень B).
 
 ---
 
-## 5. Human Control Checkpoints
+## 4. Управление человеком (`HumanController`)
 
-`HumanController` supports five explicit interventions on any active `ResearchProject`:
-1. `approve_task(task_id, comment)` — transitions `WAITING -> COMPLETED`.
-2. `request_revision(task_id, feedback)` — transitions `COMPLETED` or `WAITING -> NEEDS_REVISION` and triggers downstream re-evaluation.
-3. `reject_task(task_id, reason)` — transitions `WAITING` / `RUNNING` / `READY` -> `REJECTED`.
-4. `reassign_task(task_id, executor_id, role_id=None)` — verifies capability match and rebinds ownership cleanly with a `HUMAN_INTERVENTION` message.
-5. `pause_project()` / `resume_project()` / `cancel_project()` — halts or resumes workflow progression cleanly.
+- `approve` — подтверждение на этапе `UNDER_REVIEW` при `requires_human_approval=True`;
+- `request_revision` — создание `Review(NEEDS_REVISION)` и `Revision`;
+- `reject` — отклонение (`FAILED`);
+- `reassign` — закрытие текущего `Assignment` и создание нового;
+- `pause` / `cancel` — остановка проекта или отмена задачи.
+- Каждое действие фиксируется в append-only **`EventLog`**.
+
+---
+
+## 5. Связь с инвариантами `I1–I11`
+
+Модель исполнения напрямую реализует и проверяет (в **M3**, опираясь на контракты **M2**): **I1** (неизменность ядра), **I3** (маркировка `REAL`/`SIMULATED` в `ArtifactProvenance`), **I4** (неизменность `TaskPlan` при переназначении), **I5** (`IN_PROGRESS → COMPLETED` запрещён), **I6** (запрет самоподтверждения), **I7** (append-only артефакты и `parent_artifact_ids`), **I8** (обязательный `proof_scope_note` для `DETERMINISTIC` и неснятие `LOGICAL_EXPERT`), **I9** (необратимость `COMPLETED`), **I10** (`EventLog` и лимиты `ProjectLimits`). Полная таблица приведена в [`AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md), раздел 10.

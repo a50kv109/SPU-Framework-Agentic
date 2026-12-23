@@ -1,6 +1,6 @@
 # AGENTIC SPU — M2 Implementation Baseline
 
-- **Статус:** `DRAFT FOR HUMAN APPROVAL` (спецификация контрактов перед стартом реализации M2)
+- **Статус:** `PROPOSED / FOR INDEPENDENT REVIEW` (кандидат на единый источник истины M2 Baseline; **не утверждён** владельцем проекта; runtime-реализация M2 — `NOT IMPLEMENTED`)
 - **Базовая линия (неизменяемая):** `ACP Core 2.0.0` (`acp-core/`), `SPU Core 0.2.0` (`spu/spu-core/`, frozen)
 - **Целевой пакет будущей реализации M2:** `spu/spu-agentic/` (`spu_agentic`, Python `>= 3.10`, stdlib + `acp_core` + `spu_core`, без `pydantic`/`pytest`)
 - **Согласованный объём v0.1 (Уровень A):** **8 основных сущностей** + **9 состояний FSM** + отдельный инфраструктурный append-only **`EventLog`** + заложенные контракты **`TaskPlan` versioning / `PlanChangeProposal`** (реализация движка перепланирования вынесена за пределы базового цикла исполнения).
@@ -13,17 +13,17 @@
 
 | ID | Решение | Статус |
 | --- | --- | --- |
-| **D1** | **Уровень A как основа v0.1:** 8 основных сущностей (`Project`, `TaskPlan`, `Task`, `Assignment`, `Executor`, `Artifact`, `Review`, `Revision`) и 9 состояний FSM. `EventLog` (`EventRecord`) является отдельным инфраструктурным механизмом аудита, а не бизнес-сущностью. Внешние концепции `SOL 5.2`, `CSP-0.1`/`TDI`, 6 контуров памяти, 14-состояний FSM и аукционы исполнителей **отложены** на Уровни B/C. | Принято |
-| **D2** | **Канонический контрольный сценарий M4:** `GEOM-RESEARCH-001` — квадрат со стороной $s$, вписанная и описанная окружности (по фактическому файлу `docs/AGENTIC_SPU_GEOMETRIC_RESEARCH_DEMO.md`, а не «2D-ферма» из ошибочной ссылки в исследовательском PDF). | Принято |
-| **D3** | **`TaskPlan` versioning и `PlanChangeProposal`:** контракты версий плана (`plan_version`, `parent_version`) и предложений изменения плана закладываются **уже в M2**. Полноценный движок динамического перепланирования реализуется **после** проверки базового цикла исполнения задач (M3+ / Уровень B). | Принято |
-| **D4** | **Честные режимы исполнения в M4:** `SIMULATED` AI-исполнители + `REAL` детерминированные инструменты ACP. Протокол `ExecutorAdapter` с первого дня поддерживает подключение реального LLM через серверный интерфейс (напр., будущий `server.ts` `/api/agentic/*` с `GEMINI_API_KEY`), но интеграция внешнего LLM **не входит** в обязательный объём M4. | Принято |
-| **D5** | **Абстракция `StateStore`:** интерфейс определяется в **M2**. Реализации в M3: `InMemoryStore` (тесты) и `SqliteStateStore` (Python stdlib `sqlite3`, WAL, рабочее состояние между вызовами CLI/Express). | Принято |
-| **D6** | **Ортогональные оси `ExecutorType` и `ExecutionMode`:** тип исполнителя и режим его исполнения никогда не смешиваются в одном перечислении. | Принято |
-| **D7** | **Обязательный provenance артефактов:** каждый `Artifact` хранит версию, ссылку на входы, создателя, инструмент, `assignment_id` и `plan_version`. | Принято |
-| **D8** | **Разделение видов проверки и запрет самоподтверждения:** независимая проверка (`Review`) отделена от повторной генерации; различаются 3 типа проверки: `DETERMINISTIC`, `STRUCTURAL`, `LOGICAL_EXPERT`. Детерминированное численное равенство **не** приравнивается к логическому доказательству общей теоремы. | Принято |
-| **D9** | **История назначений:** переназначение исполнителя не мутирует `Task` и не перезаписывает предыдущие `Assignment`. | Принято |
-| **D10** | **Неизменность фундамента:** `acp-core/` (`2.0.0`) и `spu/spu-core/` (`0.2.0`) остаются строго неизменёнными. | Принято |
-| **D11** | **Экспериментальная проверка гипотезы в M4:** запланированы **Эксперимент A** (один AI-исполнитель с ACP-инструментами) и **Эксперимент B** (несколько специализированных ролей под координацией Agentic SPU) при сопоставимых лимитах вызовов/бюджета; сравниваются корректность, обнаружение ошибок, стоимость и воспроизводимость. | Принято (план M4) |
+| **D1** | **Уровень A как основа v0.1:** 8 основных сущностей (`Project`, `TaskPlan`, `Task`, `Assignment`, `Executor`, `Artifact`, `Review`, `Revision`) и 9 состояний FSM. `EventLog` (`EventRecord`) является отдельным инфраструктурным механизмом аудита, а не бизнес-сущностью. Внешние концепции `SOL 5.2`, `CSP-0.1`/`TDI`, 6 контуров памяти, 14-состояний FSM и аукционы исполнителей **отложены** на Уровни B/C. | `PROPOSED` |
+| **D2** | **Канонический контрольный сценарий M4:** `GEOM-RESEARCH-001` — квадрат со стороной $s$, вписанная и описанная окружности (по фактическому файлу `docs/AGENTIC_SPU_GEOMETRIC_RESEARCH_DEMO.md`, а не «2D-ферма» из ошибочной ссылки в исследовательском PDF). | `PROPOSED` |
+| **D3** | **`TaskPlan` versioning и `PlanChangeProposal`:** контракты версий плана (`plan_version`, `parent_version`) и предложений изменения плана закладываются **уже в M2**. Полноценный движок динамического перепланирования реализуется **после** проверки базового цикла исполнения задач (M3+ / Уровень B). | `PROPOSED` |
+| **D4** | **Честные режимы исполнения в M4:** `SIMULATED` AI-исполнители + `REAL` детерминированные инструменты ACP. Протокол `ExecutorAdapter` с первого дня поддерживает подключение реального LLM через серверный интерфейс (напр., будущий `server.ts` `/api/agentic/*` с `GEMINI_API_KEY`), но интеграция внешнего LLM **не входит** в обязательный объём M4. | `PROPOSED` |
+| **D5** | **Абстракция `StateStore`:** интерфейс определяется в **M2**. Реализации в M3: `InMemoryStore` (тесты) и `SqliteStateStore` (Python stdlib `sqlite3`, WAL, рабочее состояние между вызовами CLI/Express). | `PROPOSED` |
+| **D6** | **Ортогональные оси `ExecutorType` и `ExecutionMode`:** тип исполнителя и режим его исполнения никогда не смешиваются в одном перечислении. | `PROPOSED` |
+| **D7** | **Обязательный provenance артефактов:** каждый `Artifact` хранит версию, ссылку на входы, создателя, инструмент, `assignment_id` и `plan_version`. | `PROPOSED` |
+| **D8** | **Разделение видов проверки и запрет самоподтверждения:** независимая проверка (`Review`) отделена от повторной генерации; различаются 3 типа проверки: `DETERMINISTIC`, `STRUCTURAL`, `LOGICAL_EXPERT`. Детерминированное численное равенство **не** приравнивается к логическому доказательству общей теоремы. | `PROPOSED` |
+| **D9** | **История назначений:** переназначение исполнителя не мутирует `Task` и не перезаписывает предыдущие `Assignment`. | `PROPOSED` |
+| **D10** | **Неизменность фундамента:** `acp-core/` (`2.0.0`) и `spu/spu-core/` (`0.2.0`) остаются строго неизменёнными. | `PROPOSED` |
+| **D11** | **Экспериментальная проверка гипотезы в M4:** запланированы **Эксперимент A** (один AI-исполнитель с ACP-инструментами) и **Эксперимент B** (несколько специализированных ролей под координацией Agentic SPU) при сопоставимых лимитах вызовов/бюджета; сравниваются корректность, обнаружение ошибок, стоимость и воспроизводимость. | `PROPOSED` (план M4) |
 
 ---
 
@@ -35,7 +35,7 @@
 | --- | --- | --- | --- |
 | 1 | **`Project`** | Верхний контейнер цели (`objective`), политики лимитов (`ProjectLimits`), текущего статуса и ссылки на `active_plan_version`. | Статус и `active_plan_version` обновляются координатором |
 | 2 | **`TaskPlan`** | Иммутабельный версионируемый снимок структуры работы (`plan_version`, `parent_version`, задачи, зависимости `dependencies`, критерии приёмки). Устойчив к смене исполнителей. | **Immutable** (новая правка → новая версия `v(k+1)`) |
-| 3 | **`Task`** | Единица работы внутри `TaskPlan`: цель, зависимости, требуемые роль и компетенции, ожидаемый артефакт, критерии приёмки, флаг `requires_human_approval` и текущий `status` (FSM). Не владеет историей исполнителей. | Меняется только `status` через FSM-переходы |
+| 3 | **`Task`** | Единица работы внутри `TaskPlan`: цель, зависимости, требуемые роль и компетенции, ожидаемый артефакт, критерии приёмки, флаг `requires_human_approval` и начальный `status` (`PENDING`). Не владеет историей исполнителей; текущее runtime-состояние FSM хранится отдельно через `StateStore.update_task_status(...)`. | В `TaskPlan` immutable; runtime-статус меняется только через FSM и `StateStore` |
 | 4 | **`Assignment`** | Запись о назначении конкретного `Executor` на конкретный `Task` под определённой `role_id` с указанием `assigned_by`, `reason` и временного интервала активности. | Закрывается (`is_active=False`, `unassigned_at`); история **append-only** |
 | 5 | **`Executor`** | Подключаемый исполнитель с независимыми характеристиками `executor_type: ExecutorType` и `execution_mode: ExecutionMode`, списком `capabilities` и `adapter_id`. | Конфигурация реестра (не содержит состояние задач) |
 | 6 | **`Artifact`** | Иммутабельный версионируемый результат выполнения задачи с SHA-256 контрольной суммой и полным объектом `ArtifactProvenance`. | **Immutable, append-only** |
@@ -172,7 +172,7 @@ class TaskPlan:
     proposal_id: str | None      # ссылка на PlanChangeProposal для v >= 2
     tasks: tuple[Task, ...]
     dependencies: tuple[TaskDependency, ...]
-    checksum_sha256: str         # SHA-256 от canonical JSON (tasks + dependencies)
+    checksum_sha256: str         # SHA-256 от canonical JSON описаний задач (без runtime status) + dependencies
     created_at: str
     created_by: str
 
@@ -291,7 +291,7 @@ class PlanChangeProposal:
     proposed_by: str
     reason: str
     operations: tuple[PlanChangeOperation, ...]
-    status: str                  # PROPOSED | VALIDATED | APPROVED | APPLIED | REJECTED
+    status: str                  # runtime-статус предложения: PROPOSED | VALIDATED | APPROVED | APPLIED | REJECTED
     resulting_plan_version: int | None
     created_at: str
 
@@ -495,26 +495,26 @@ class ExecutorAdapter(Protocol):
 
 ## 10. Тестируемые инварианты (для M2 и M3)
 
-| ID | Инвариант | Как проверяется тестом |
-| --- | --- | --- |
-| **I1** | **Изоляция ядра:** `spu/spu-core/` и `acp-core/` не содержат импортов `spu_agentic` и не изменены по SHA-256 | Сверка контрольных сумм с `docs/SPU_020_BASELINE_MANIFEST.md` + grep-тест |
-| **I2** | **Целостность `TaskPlan`:** пустые/дублирующиеся ID, висячие ссылки и направленные циклы отклоняются при создании/валидации плана | Негативные юнит-тесты `PlanValidator` |
-| **I3** | **Ортогональность `ExecutorType` × `ExecutionMode`:** недопустимые комбинации типов невозможны, а `SIMULATED` никогда не маркируется как `REAL` | Тесты создания `Executor` и проброса полей в `ArtifactProvenance` |
-| **I4** | **Неизменность `TaskPlan` при переназначении:** смена исполнителя закрывает старый `Assignment`, создаёт новый и не меняет `checksum_sha256` плана | Тест переназначения + сравнение `plan.checksum_sha256` |
-| **I5** | **Выполнение ≠ приёмка:** прямой переход `IN_PROGRESS → COMPLETED` запрещён; переход `UNDER_REVIEW → COMPLETED` требует `APPROVE` по всем `required_verifications` | Негативные тесты FSM |
-| **I6** | **Запрет самоподтверждения:** при строгой политике `Review` с `reviewer_executor_id == author_executor_id` не переводит задачу в `COMPLETED` | Негативный тест `VerificationManager` |
-| **I7** | **Append-only история артефактов и проверок:** `v1` сохраняется при создании `v2`; `v2.provenance.parent_artifact_ids` содержит `v1.artifact_id` | Тест цикла `Review(NEEDS_REVISION) → Revision → Artifact v2` |
-| **I8** | **Граница доказательности:** `Review` с `verification_kind=DETERMINISTIC` обязан иметь непустой `proof_scope_note` и не может снимать требование `LOGICAL_EXPERT`, если оно задано в `Task.required_verifications` | Тест контракта и приёмки |
-| **I9** | **Необратимость `COMPLETED`:** попытка перевести `COMPLETED` в любое другое состояние отклоняется ошибкой FSM | Негативный тест FSM |
-| **I10** | **Аудит `EventLog` и лимиты:** каждый переход FSM пишет `EventRecord`; превышение `max_revisions_per_task` / `max_retries_per_task` переводит задачу в `FAILED` | Тесты координатора и `StateStore` |
-| **I11** | **Экспорт `PlanChangeProposal`:** схема атомарных операций сериализуется в канонический JSON без потерь; `base_plan_version` и `parent_version` проверяются на корректность | Юнит-тесты контракта M2 |
+| ID | Инвариант | Этап проверки | Как проверяется тестом |
+| --- | --- | --- | --- |
+| **I1** | **Изоляция ядра:** `spu/spu-core/` и `acp-core/` не содержат импортов `spu_agentic` и не изменены по SHA-256 | M2 + M3 | Сверка контрольных сумм с `docs/SPU_020_BASELINE_MANIFEST.md` + grep-тест |
+| **I2** | **Целостность `TaskPlan`:** пустые/дублирующиеся ID, висячие ссылки и направленные циклы отклоняются при создании/валидации плана | M2 | Негативные юнит-тесты `PlanValidator` |
+| **I3** | **Ортогональность `ExecutorType` × `ExecutionMode`:** недопустимые комбинации типов невозможны, а `SIMULATED` никогда не маркируется как `REAL` | M2 | Тесты создания `Executor` и проброса полей в `ArtifactProvenance` |
+| **I4** | **Неизменность `TaskPlan` при переназначении:** смена исполнителя закрывает старый `Assignment`, создаёт новый и не меняет `checksum_sha256` плана | M3 | Тест переназначения + сравнение `plan.checksum_sha256` |
+| **I5** | **Выполнение ≠ приёмка:** прямой переход `IN_PROGRESS → COMPLETED` запрещён; переход `UNDER_REVIEW → COMPLETED` требует `APPROVE` по всем `required_verifications` | M3 | Негативные тесты FSM |
+| **I6** | **Запрет самоподтверждения:** при строгой политике `Review` с `reviewer_executor_id == author_executor_id` не переводит задачу в `COMPLETED` | M3 | Негативный тест `VerificationManager` |
+| **I7** | **Append-only история артефактов и проверок:** `v1` сохраняется при создании `v2`; `v2.provenance.parent_artifact_ids` содержит `v1.artifact_id` | M3 | Тест цикла `Review(NEEDS_REVISION) → Revision → Artifact v2` |
+| **I8** | **Граница доказательности:** `Review` с `verification_kind=DETERMINISTIC` обязан иметь непустой `proof_scope_note` и не может снимать требование `LOGICAL_EXPERT`, если оно задано в `Task.required_verifications` | M2 (контракт) + M3 (приёмка) | Тест контракта `Review` и тест `VerificationManager` |
+| **I9** | **Необратимость `COMPLETED`:** попытка перевести `COMPLETED` в любое другое состояние отклоняется ошибкой FSM | M3 | Негативный тест FSM |
+| **I10** | **Аудит `EventLog` и лимиты:** каждый переход FSM пишет `EventRecord`; превышение `max_revisions_per_task` / `max_retries_per_task` переводит задачу в `FAILED` | M3 | Тесты координатора и `StateStore` |
+| **I11** | **Экспорт `PlanChangeProposal`:** схема атомарных операций сериализуется в канонический JSON без потерь; `base_plan_version` и `parent_version` проверяются на корректность | M2 | Юнит-тесты контракта M2 |
 
 ---
 
 ## 11. Состав работ M2 и критерии завершения
 
 ### Объём M2 — Core Contracts (`spu/spu-agentic/`)
-*(Выполняется **только после утверждения** данного документа человеком.)*
+*(Выполняется **только после независимой проверки и явного утверждения** владельцем проекта. На текущий момент M2 **не утверждён** и **не начат**.)*
 
 1. Создать каркас пакета `spu/spu-agentic/pyproject.toml` и `src/spu_agentic/`.
 2. **`contracts/`:** перечисления (`ExecutorType`, `ExecutionMode`, `TaskStatus`, `VerificationKind`, `ReviewDecision`, `FindingSeverity`, `PlanChangeOpKind`) и неизменяемые `dataclasses` для 8 основных сущностей + `ArtifactProvenance`, `PlanChangeProposal`/`PlanChangeOperation`, `EventRecord`, `ProjectLimits`.

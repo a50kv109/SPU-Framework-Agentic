@@ -1,215 +1,69 @@
-# Agentic SPU 0.3.0 — Domain Contracts
+# Agentic SPU — Domain Contracts (Aligned with M2 Baseline)
 
-**Status:** M1 Contract Specification (Target package: `spu/spu-agentic/src/spu_agentic/contracts/`)
+- **Статус документа:** `PROPOSED / SPEC ALIGNED` с [`AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md) (**не утверждён** владельцем проекта; для независимой проверки)
+- **Статус реализации runtime:** `NOT IMPLEMENTED` (целевой пакет M2: `spu/spu-agentic/src/spu_agentic/contracts/`)
+- **Стиль реализации:** Python `>= 3.10`, stdlib `@dataclass(frozen=True, slots=True)` (без `pydantic`/`pytest`)
 
----
-
-## 1. Enumerations
-
-### `ExecutorType`
-- `AI_AGENT`
-- `HUMAN`
-- `PYTHON_TOOL`
-- `ACP_PRIMITIVE`
-- `EXTERNAL_SERVICE`
-
-### `ExecutionMode`
-- `SIMULATED` — Deterministic local simulator used when external AI credentials or providers are not configured.
-- `REAL` — Live external AI provider, human operator action, or local deterministic tool execution.
-
-### `RoleType` (Standard Vendor-Independent Functional Roles)
-- `GEOMETRIC_MODEL_BUILDER`
-- `MATHEMATICIAN`
-- `RESEARCHER`
-- `PROGRAMMER`
-- `VERIFIER`
-- `SYNTHESIZER`
-
-*(Custom roles are representable via `Role` descriptors without modifying `spu_core`.)*
-
-### `TaskStatus`
-- `CREATED` — Initial record created during decomposition.
-- `READY` — All predecessor dependencies satisfied; eligible for assignment/scheduling.
-- `ASSIGNED` — Bound to an eligible `executor_id` and `role_id` with verified capabilities.
-- `RUNNING` — Currently executing via `ExecutorAdapter.execute_task()`.
-- `WAITING` — Paused awaiting external signal or `HUMAN` approval checkpoint.
-- `COMPLETED` — Output validated against contract (and verification requirements if applicable).
-- `NEEDS_REVISION` — Rejected by `VERIFIER` or `HUMAN` with revision feedback; eligible for bounded re-execution.
-- `REJECTED` — Permanently rejected or exceeded revision limit without acceptance.
-- `FAILED` — Adapter error, invalid output contract, or timeout after retry policy exhaustion.
-- `CANCELLED` — Terminated explicitly by `HumanController` or project cancellation.
-
-### `MessageType`
-- `TASK_ASSIGNMENT`
-- `STATUS_UPDATE`
-- `ARTIFACT_SUBMITTED`
-- `VERIFICATION_REQUEST`
-- `VERIFICATION_PASSED`
-- `REVISION_REQUESTED`
-- `TASK_REJECTED`
-- `TASK_FAILED`
-- `HUMAN_INTERVENTION`
-- `SYNTHESIS_READY`
+> **Примечание о согласовании:** прежние черновые имена `ResearchProject`, `Workflow`/`WorkflowEdge`, 10-состояний `TaskStatus` (`CREATED`/`READY`/`RUNNING`/`WAITING`/`REJECTED`) и поле `assigned_executor` внутри `Task` **выведены из употребления** и заменены контрактами M2 Baseline (`Project`, `TaskPlan`, `TaskDependency`, `Assignment`, 9-состояний `TaskStatus`, `ExecutorType × ExecutionMode`, `Review`, `Revision`, `PlanChangeProposal`, `EventRecord`).
 
 ---
 
-## 2. Core Domain Entities
+## 1. Перечисления
 
-### `ResearchProject`
-```python
-@dataclass(frozen=True)
-class ResearchProject:
-    project_id: str
-    title: str
-    objective: str
-    scope: str
-    status: str                  # DRAFT | ACTIVE | PAUSED | COMPLETED | FAILED | CANCELLED
-    created_at: str              # ISO-8601 UTC timestamp
-    metadata: Mapping[str, Any]  # execution_mode, limits, tags
-```
-
-### `Executor`
-```python
-@dataclass(frozen=True)
-class Executor:
-    executor_id: str
-    executor_type: ExecutorType
-    capabilities: tuple[str, ...]
-    adapter_id: str
-    availability: str            # AVAILABLE | BUSY | OFFLINE
-    execution_mode: ExecutionMode
-    metadata: Mapping[str, Any]  # vendor/model hint (optional, non-binding)
-```
-
-### `Role`
-```python
-@dataclass(frozen=True)
-class Role:
-    role_id: str                 # e.g., "GEOMETRIC_MODEL_BUILDER"
-    name: str
-    description: str
-    required_capabilities: tuple[str, ...]
-    expected_artifact_types: tuple[str, ...]
-    metadata: Mapping[str, Any]
-```
-- **Invariance:** A single `Executor` may hold capabilities matching multiple `Role`s (single-agent multi-role scenario). Multiple `Executor`s may hold capabilities for the same `Role`.
-
-### `Task`
-```python
-@dataclass(frozen=True)
-class Task:
-    task_id: str
-    project_id: str
-    title: str
-    description: str
-    required_capabilities: tuple[str, ...]
-    assigned_executor: str | None
-    assigned_role: str
-    dependencies: tuple[str, ...]        # predecessor task_ids
-    input_artifacts: tuple[str, ...]     # artifact_ids (or latest by name)
-    output_artifacts: tuple[str, ...]    # produced artifact_ids
-    expected_artifact_name: str          # e.g., "geometric_model.json"
-    status: TaskStatus
-    revision_count: int
-    retry_count: int
-    requires_human_approval: bool
-    result: Mapping[str, Any] | None
-    metadata: Mapping[str, Any]
-```
-
-### `Artifact`
-```python
-@dataclass(frozen=True)
-class Artifact:
-    artifact_id: str             # unique immutable ID, e.g. "ART-0001-v1"
-    name: str                    # logical filename, e.g. "geometric_model.json"
-    artifact_type: str           # geometric_model | mathematical_analysis | research_notes | verification_report | synthesis_report | acp_report | python_code
-    version: int                 # monotonic 1, 2, 3... per logical name within project
-    project_id: str
-    task_id: str
-    produced_by_executor: str
-    produced_by_role: str
-    execution_mode: ExecutionMode
-    parent_artifact_ids: tuple[str, ...]
-    content: Mapping[str, Any]
-    created_at: str
-    checksum_sha256: str
-    provenance: Mapping[str, Any]
-```
-
-### `Workflow` & `WorkflowEdge`
-```python
-@dataclass(frozen=True)
-class WorkflowEdge:
-    edge_id: str
-    source_task_id: str
-    target_task_id: str
-    edge_kind: str               # DEPENDS_ON | PARALLEL_BRANCH | REVIEW_OF | FEEDBACK_TO | SYNTHESIS_INPUT
-    condition: str | None        # e.g., "ON_COMPLETED", "ON_NEEDS_REVISION"
-
-@dataclass(frozen=True)
-class Workflow:
-    workflow_id: str
-    project_id: str
-    task_ids: tuple[str, ...]
-    edges: tuple[WorkflowEdge, ...]
-    max_revisions: int = 2
-    max_steps: int = 50
-```
-- **SPU Core Compatibility:** `Workflow.to_structure_model()` projects tasks and edges into `spu_core.StructureModel(structure_type="workflow_graph")`, enabling `spu_core` structural validation and `digital.workflow_check` or graph rendering without modifying `spu_core`.
-
-### `Message`
-```python
-@dataclass(frozen=True)
-class Message:
-    message_id: str
-    sender: str                  # executor_id or "spu.coordinator" or "human.operator"
-    receiver: str
-    project_id: str
-    task_id: str | None
-    message_type: MessageType
-    payload_ref: str | None      # artifact_id or summary reference
-    summary: str
-    timestamp: str
-    correlation_id: str
-```
+- **`ExecutorType`:** `AI_AGENT | HUMAN | TOOL | ACP_PRIMITIVE | EXTERNAL_SERVICE`
+- **`ExecutionMode`:** `REAL | SIMULATED` *(независимая от `ExecutorType` ось)*
+- **`TaskStatus` (9 состояний):** `PENDING | ASSIGNED | IN_PROGRESS | SUBMITTED | UNDER_REVIEW | NEEDS_REVISION | COMPLETED | FAILED | CANCELLED`
+- **`VerificationKind`:** `DETERMINISTIC | STRUCTURAL | LOGICAL_EXPERT`
+- **`ReviewDecision`:** `APPROVE | NEEDS_REVISION | REJECT`
+- **`FindingSeverity`:** `INFO | MAJOR | BLOCKER`
+- **`PlanChangeOpKind`:** `ADD_TASK | ADD_DEPENDENCY | REMOVE_DEPENDENCY | UPDATE_ACCEPTANCE_CRITERIA | CANCEL_PENDING_TASK`
 
 ---
 
-## 3. `ExecutorAdapter` Interface
+## 2. Восемь основных сущностей (Уровень A)
 
-All executor providers (Simulated AI, Gemini, OpenAI, Local LLM, Python Tool, ACP Primitive, Human) implement:
+1. **`Project`** (`project_id`, `title`, `objective`, `status`, `active_plan_version`, `limits: ProjectLimits`, `created_at`, `metadata`) — верхний контейнер цели, политики лимитов и активной версии плана.
+2. **`TaskPlan`** (`project_id`, `plan_version`, `parent_version`, `proposal_id`, `tasks`, `dependencies: tuple[TaskDependency, ...]`, `checksum_sha256`, `created_at`, `created_by`) — иммутабельный версионируемый DAG задач, устойчивый к смене исполнителей. `checksum_sha256` вычисляется от canonical JSON описаний задач (без runtime `status`) и `dependencies`.
+3. **`Task`** (`task_id`, `title`, `objective`, `required_role`, `required_capabilities`, `expected_artifact_name`, `expected_artifact_type`, `acceptance_criteria`, `required_verifications`, `requires_human_approval`, `status`, `metadata`) — единица работы; **не** хранит историю назначений. Поле `status` по умолчанию равно `TaskStatus.PENDING`, а текущее runtime-состояние FSM хранится отдельно через `StateStore.update_task_status(...)`.
+4. **`Assignment`** (`assignment_id`, `project_id`, `task_id`, `plan_version`, `executor_id`, `role_id`, `attempt_number`, `assigned_by`, `reason`, `assigned_at`, `unassigned_at`, `is_active`) — отдельная append-only история привязок исполнителей к задаче (не более одного активного назначения на задачу).
+5. **`Executor`** (`executor_id`, `display_name`, `executor_type`, `execution_mode`, `capabilities`, `adapter_id`, `available`, `metadata`) — описание подключаемого исполнителя с независимыми `ExecutorType` и `ExecutionMode`.
+6. **`Artifact`** (`artifact_id`, `name`, `artifact_type`, `version`, `content`, `checksum_sha256`, `provenance: ArtifactProvenance`) — иммутабельный версионируемый результат (`version`: монотонно `1, 2, 3…` в рамках `(project_id, name)`; `checksum_sha256` от `acp_core.canonical_json(content)`). `ArtifactProvenance` обязан содержать `project_id`, `plan_version`, `task_id`, `assignment_id`, `executor_id`, `executor_type`, `execution_mode`, `role_id`, `tool_ref`, `config_fingerprint`, `parent_artifact_ids`, `created_at`.
+7. **`Review`** (`review_id`, `project_id`, `task_id`, `plan_version`, `artifact_id`, `reviewer_executor_id`, `reviewer_type`, `reviewer_mode`, `reviewer_role`, `verification_kind`, `decision`, `findings`, `is_independent_executor`, `proof_scope_note`, `created_at`) — неизменяемый вердикт проверки конкретного артефакта. Для `VerificationKind.DETERMINISTIC` непустое `proof_scope_note` обязательно.
+8. **`Revision`** (`revision_id`, `project_id`, `task_id`, `plan_version`, `source_review_id`, `target_artifact_id`, `revision_number`, `feedback`, `status: OPEN | RESOLVED | SUPERSEDED`, `resolved_by_artifact_id`, `created_at`) — запрос на доработку, сохраняющий предыдущие версии артефактов.
 
-```python
-class ExecutorAdapter(Protocol):
-    @property
-    def adapter_id(self) -> str: ...
+### Сопутствующие контракты и инфраструктура
+- **`ProjectLimits`:** `max_steps`, `max_retries_per_task`, `max_revisions_per_task`, `timeout_sec_per_task`, `max_plan_versions`.
+- **`TaskDependency`:** `predecessor_task_id`, `successor_task_id`, `kind` (`FINISH_TO_START | DATA_FLOW | VERIFICATION_GATE`).
+- **`PlanChangeProposal` & `PlanChangeOperation`:** контракт атомарных мутаций `TaskPlan` (runtime-статусы предложения: `PROPOSED | VALIDATED | APPROVED | APPLIED | REJECTED` — это значения будущего перечисления, а не статус документа; схема в **M2**, движок перепланирования — после базового цикла исполнения).
+- **`EventRecord` (`EventLog`):** инфраструктурная append-only запись событий аудита (не бизнес-сущность).
+- **`StateStore` (интерфейс в M2, реализации в M3):** единый контракт хранения проектов, версий `TaskPlan`, runtime-статуса задач, истории `Assignment`, иммутабельных `Artifact`, `Review`, `Revision`, `PlanChangeProposal` и `EventLog` (`InMemoryStore` для тестов, `SqliteStateStore` на stdlib `sqlite3` WAL для рабочего режима).
 
-    @property
-    def execution_mode(self) -> ExecutionMode: ...
-
-    def describe_capabilities(self) -> tuple[str, ...]: ...
-
-    def receive_task(self, task: Task, context: Mapping[str, Any]) -> bool: ...
-
-    def execute_task(self, task: Task, context: Mapping[str, Any]) -> AdapterExecutionResult: ...
-
-    def return_result(self, execution_id: str) -> AdapterExecutionResult | None: ...
-
-    def report_status(self, execution_id: str) -> str: ...
-```
-
-`AdapterExecutionResult` carries `ok: bool`, `execution_mode: ExecutionMode`, `artifact_name: str`, `artifact_type: str`, `content: Mapping[str, Any]`, `diagnostics: tuple[str, ...]`, `error_code: str | None`, and optional `acp_report: Mapping[str, Any] | None`.
+*(Полные определения dataclass-сигнатур, протоколы `StateStore` и `ExecutorAdapter` зафиксированы в [`AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md`](AGENTIC_SPU_M2_IMPLEMENTATION_BASELINE.md), разделы 3, 5 и 6.)*
 
 ---
 
-## 4. Implementation Status Classification (M1 Baseline)
+## 3. Совместимость с `ACP Core 2.0.0` и `SPU Core 0.2.0`
 
-| Capability | Classification | Notes |
-| :--- | :--- | :--- |
-| SPU Core `0.2.0` & ACP Core `2.0.0` | **implemented** | Frozen baseline verified at M0. |
-| Agentic SPU `0.3.0` contracts & architecture docs | **implemented** | Defined in M1 (`docs/AGENTIC_SPU_*.md`). |
-| Agentic SPU Python engine (`spu/spu-agentic/`) | **planned** | Scheduled for M2 implementation. |
-| Geometric Research Team executor adapters | **simulated** (planned for M3) | Uses `ExecutionMode.SIMULATED` explicitly labeled. |
-| External AI provider adapters (Gemini / OpenAI / local) | **planned** (adapter interface only in 0.3.0) | `externally integrated` requires live credentials & separate verification. |
-| Agentic Research Workbench UI | **planned** | Scheduled for M4 implementation. |
+- `acp_core` (`2.0.0`) используется без изменений: `validate_json_value()`, `canonical_json()`, `ComputationReport`, `Status`, `safe_invoke()`.
+- Проекция `task_plan_to_structure_model(plan) -> spu_core.StructureModel(structure_type="workflow_graph")` живёт в `spu_agentic/bridge/spu_bridge.py` без изменения `spu/spu-core/` (`0.2.0`).
+- `PlanValidator` в `spu-agentic` всегда выполняет собственную проверку уникальности ID, висячих ссылок и циклов (Kahn/DFS), не полагаясь на `DirectedGraphAdapter`.
+
+---
+
+## 4. Соответствие инвариантам `I1–I11` и разделение M2 / M3
+
+- **M2 (контракты, валидатор, протоколы):** проверяются **I1** (изоляция ядра), **I2** (целостность `TaskPlan`), **I3** (ортогональность `ExecutorType × ExecutionMode`), **I8** (контракт `proof_scope_note`), **I11** (сериализация `PlanChangeProposal`).
+- **M3 (FSM-движок, `StateStore`, координатор, адаптеры):** проверяются **I1** (регрессия), **I4** (неизменность `TaskPlan` при переназначении), **I5** (выполнение ≠ приёмка), **I6** (запрет самоподтверждения), **I7** (append-only история артефактов и `parent_artifact_ids`), **I8** (приёмка), **I9** (необратимость `COMPLETED`), **I10** (аудит `EventLog` и лимиты).
+
+---
+
+## 5. Статус реализации контрактов
+
+| Элемент | Статус |
+| :--- | :--- |
+| `ACP Core 2.0.0` и `SPU Core 0.2.0` | `IMPLEMENTED` (frozen) |
+| Спецификация контрактов M2 Baseline | `PROPOSED / SPEC ALIGNED` (не утверждено владельцем проекта) |
+| Python-код контрактов (`spu/spu-agentic/`), протоколы `StateStore`/`ExecutorAdapter`, `PlanValidator`, `spu_bridge` | `NOT IMPLEMENTED` (этап **M2**) |
+| `StateStore` реализации (`InMemoryStore`, `SqliteStateStore`), 9-состояний FSM, адаптеры | `NOT IMPLEMENTED` (этап **M3**) |
+| `GEOM-RESEARCH-001` (`SIMULATED` + `REAL` ACP) и Эксперимент A vs B | `NOT IMPLEMENTED` (этап **M4**) |
+| Внешний LLM-адаптер (`ServerLlmAdapter`, `AI_AGENT`, `REAL`) | `PLANNED` (вне обязательного объёма M4) |
